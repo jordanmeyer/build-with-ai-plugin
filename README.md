@@ -8,6 +8,6 @@ Existing course folders need the updated publication helper. After updating the 
 
 ## Maintenance
 
-Edit `plugins/build-with-ai/plugin.json`, then run `python3 scripts/build.py` and `python3 scripts/check.py`. Commit the generated catalogs and Claude manifest with the change. Validate the Claude marketplace with `claude plugin validate .`.
+Edit `plugins/build-with-ai/plugin.json`, then run `python3 scripts/build.py` and `python3 scripts/check.py`. Commit the generated catalogs and Claude manifest with the change. Before tagging a release, validate both the marketplace with `claude plugin validate .` and the package with `claude plugin validate ./plugins/build-with-ai`. Keep guidance concise. The checker reports its size for maintainers.
 
 On macOS, run `python3 scripts/rehearse.py` for the course workflow with local Git repositories standing in for GitHub. To reuse downloaded binaries and npm packages, pass `--toolchain "/path/to/course/.toolchain"`.

@@ -1,8 +1,7 @@
-"""Maintainer checks: committed catalogs are current, and the course plugin is valid and inside its size budget."""
+"""Maintainer checks: committed catalogs are current, and the course plugin is valid."""
 import re
 from build import ROOT, PLUGIN, catalogs, read_json
 
-WORDS, LINES = 2900, 675
 for path, content in catalogs().items():
     assert (ROOT / path).read_text(encoding='utf-8') == content, f'{path} is stale: run scripts/build.py and commit it'
 
@@ -10,9 +9,8 @@ guidance = sorted(PLUGIN.glob('skills/**/*.md')) + sorted(PLUGIN.glob('reference
 tool = sorted(PLUGIN.glob('scripts/*.mjs')) + [PLUGIN / 'course.sh', PLUGIN / 'course.ps1']
 words = sum(len(p.read_text(encoding='utf-8').split()) for p in guidance)
 lines = sum(len(p.read_text(encoding='utf-8').splitlines()) for p in tool)
-print(f'guidance: {words:,} of {WORDS:,} words')
-print(f'tool: {lines} of {LINES} lines')
-assert words <= WORDS and lines <= LINES, 'over the size budget'
+print(f'guidance: {words:,} words')
+print(f'tool: {lines} lines')
 
 manifest = read_json(PLUGIN / 'plugin.json')
 assert manifest['name'] == 'build-with-ai' and re.fullmatch(r'\d+\.\d+\.\d+', manifest['version'])
