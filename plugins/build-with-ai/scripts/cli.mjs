@@ -232,11 +232,12 @@ async function dev() {
   }
   process.chdir(dir);
   const vite = await import(pathToFileURL(createRequire(join(dir, 'package.json')).resolve('vite')).href);
+  const { phonePreview } = await import('./check.mjs');
   const server = await vite.createServer({ server: { host: '127.0.0.1' }, plugins: [{
     name: 'course-phone-preview', configureServer(server) {
       server.middlewares.use('/__course_phone', (_req, res) => {
         res.setHeader('Content-Type', 'text/html; charset=utf-8');
-        res.end('<!doctype html><title>Phone-width preview</title><style>body{margin:0;background:#eee}iframe{display:block;width:min(390px,100%);height:min(844px,100vh);margin:auto;border:0;background:white}</style><iframe title="Interactive phone-width preview" src="/"></iframe>');
+        res.end(phonePreview('/'));
       });
     },
   }] });
@@ -302,7 +303,7 @@ async function check() {
   ok(`${plural(count('pass'), 'test')} passed`);
   npm(dir, ['run', 'build'], 'the build failed');
   ok('built');
-  const problems = await (await import('./check.mjs')).pages(dir);
+  const { problems, desktop, phone } = await (await import('./check.mjs')).pages(dir, command === 'preview');
   if (problems.length) stop(problems.join('\nSTOP '));
   ok('desktop and phone pages show content, no errors');
   const generated = git(dir, 'ls-files', '--cached', '--others', '--exclude-standard', '--', 'app/public/card.png',
@@ -311,6 +312,10 @@ async function check() {
   requireStaged(dir);
   writeFileSync(join(dir, '.git/course-checked'), fingerprint(dir));
   ok('screenshots and share card saved');
+  if (command === 'preview') {
+    ok('checked desktop preview: ' + desktop);
+    ok('checked phone preview: ' + phone);
+  }
 }
 
 async function journal() {
@@ -452,7 +457,7 @@ async function packet() {
 async function signin() { ok(await github.signin()); }
 async function signout() { github.signout(); ok('signed out of GitHub'); }
 
-const commands = { setup, signin, signout, new: create, clone, access, invite, start, dev, add, undo, 'plan-check': planCheck, check, journal, review, publish, packet };
+const commands = { setup, signin, signout, new: create, clone, access, invite, start, dev, add, undo, 'plan-check': planCheck, check, preview: check, journal, review, publish, packet };
 if (!Object.hasOwn(commands, command ?? '')) stop(`choose a command: ${Object.keys(commands).join(', ')}`);
 try { await commands[command](); }
 catch (error) { stop(error.message); }

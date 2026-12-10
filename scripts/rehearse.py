@@ -4,6 +4,9 @@ python3 scripts/rehearse.py --toolchain "<course folder>/.toolchain" copies an a
 """
 import argparse, json, re, shutil, subprocess, tempfile, zipfile
 from pathlib import Path
+from contextlib import contextmanager
+from urllib.parse import urljoin, urlsplit
+from urllib.request import urlopen
 
 ROOT = Path(__file__).resolve().parent.parent
 PLUGIN = ROOT / 'plugins/build-with-ai'
@@ -182,7 +185,40 @@ session(alice, 'alice', 'setup-check', 'Private setup check')
 course(alice, 'alice', 'new', 'resume-private', '--visibility', 'private')
 private_resume = alice / 'resume-private'
 assert not (private_resume / '.github/workflows/pages.yml').exists()
-course(alice, 'alice', 'check', 'resume-private')
+@contextmanager
+def resume_preview():
+    node = next((alice / '.toolchain').glob('node-*/bin/node'))
+    with subprocess.Popen([node, alice / '.toolchain/scripts/cli.mjs', 'preview', 'resume-private'], cwd=alice,
+                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) as process:
+        try:
+            output = []
+            for line in process.stdout:
+                output.append(line)
+                if line.startswith('OK checked phone preview: '):
+                    break
+            urls = re.findall(r'^OK checked (?:desktop|phone) preview: (http://\S+)', ''.join(output), re.M)
+            assert len(urls) == 2, ''.join(output)
+            desktop, phone = urls
+            assert f'src="{urlsplit(desktop).path}"' in urlopen(phone, timeout=5).read().decode()
+            yield desktop
+        finally:
+            process.terminate()
+
+
+with resume_preview() as first:
+    first_html = urlopen(first, timeout=5).read()
+    asset = re.search(rb'<script[^>]+src="([^"]+)"', first_html)[1].decode()
+    first_js = urlopen(urljoin(first, asset), timeout=5).read()
+    site = private_resume / 'app/site.json'
+    site.write_text(json.dumps({'name': 'Revised name', 'tagline': 'Find my project'}))
+    subprocess.run(['git', '-C', private_resume, 'add', '--', 'app/site.json'], check=True)
+    with resume_preview() as second:
+        assert first != second
+        assert b'Revised name' in urlopen(second, timeout=5).read() and b'Revised name' not in first_html
+        assert urlopen(first, timeout=5).read() == first_html
+        assert urlopen(urljoin(first, asset), timeout=5).read() == first_js
+print('ok both review links retain their checked build and assets after revision')
+
 course(alice, 'alice', 'journal', 'resume-private', '--skill', 'resume', stdin=JOURNAL)
 approval, report = review(alice, 'alice', 'resume-private', 'Save private résumé')
 assert 'main, private' in report and 'access: alice' in report
