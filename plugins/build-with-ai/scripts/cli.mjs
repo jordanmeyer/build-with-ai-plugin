@@ -264,7 +264,11 @@ async function undo() {
   // Keep process/: backlog items and notes saved earlier in the session stay.
   git(dir, 'restore', '-q', '--source=HEAD', '--staged', '--worktree', '--', '.', ':!process');
   git(dir, 'clean', '-q', '-fd', '--', '.', ':!process');
-  ok('every change to the app since the last publish is gone; notes and backlog are kept');
+  if (resumeProject) {
+    const screenshots = git(dir, 'ls-files', '--with-tree=HEAD', '--', 'process/screenshots/desktop.png', 'process/screenshots/mobile.png');
+    if (screenshots) git(dir, 'restore', '--source=HEAD', '--staged', '--worktree', '--', ...screenshots.split('\n'));
+  }
+  ok('restored the saved app; notes and backlog are kept');
 }
 
 const questions = [

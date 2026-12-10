@@ -9,7 +9,7 @@ First read [conversation](../../references/conversation.md), including the helpe
 
 Preserve the full resume’s wording, section order, employers, roles, dates, education and accomplishments. Confirm edits and redactions. Keep the source outside Git. Include a downloadable copy only on explicit request.
 
-Use the starter’s Duke theme. Ask separately about audience, emphasis, headline and public contacts. Suggest useful links alongside relevant entries and verify approved links signed out. Ask separately about linking LinkedIn and using its portrait. Offer an uploaded photo or omission. Copy only the approved portrait.
+Lay out the attached résumé in the starter’s Duke theme. Put a descriptive link beside the experience it supports so a recruiter can go directly from the claim to the work. Ask separately about audience, emphasis, headline and public contacts. Suggest useful links alongside relevant entries and verify approved links signed out. Ask separately about linking LinkedIn and using its portrait. Offer an uploaded photo or omission. Copy only the approved portrait.
 
 ## Each publication
 
@@ -21,4 +21,4 @@ For a public version, have the student open the live URL on their phone. For a p
 
 ## Design experiment
 
-After their report, ask about design inspiration. Restyle within the Duke theme. Compare the redesign against the saved draft (use the committed screenshot or a separate local preview for private work). Offer to restore it with `course undo <project>` or save the approved revision to the same audience. On a revert, verify the restored draft matches the accepted commit. Then follow [submission](references/submission.md) when requested.
+After their report, ask about design inspiration. Restyle within the Duke theme. Compare the redesign against the saved draft (use the committed screenshot or a separate local preview for private work). Offer to restore it with `course undo <project>` or save the approved revision to the same audience. On a revert, show the restored page and verify its screenshots match the accepted commit. If the student already reviewed that version on their phone or at phone width, keep their report. Then follow [submission](references/submission.md) when requested.

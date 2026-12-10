@@ -199,6 +199,12 @@ access_file.write_text(json.dumps(access))
 saved = publish(alice, 'alice', 'resume-private', approval)
 assert 'live at' not in saved and head(destination) == head(private_resume)
 course(alice, 'alice', 'review', 'resume-private', '-m', 'Personal copy', '--mine', stops='one final team repository')
+# Rejecting a checked résumé redesign must also restore its staged screenshots.
+for view in ('desktop', 'mobile'):
+    (private_resume / f'process/screenshots/{view}.png').write_bytes(b'rejected redesign')
+    stage(private_resume, f'process/screenshots/{view}.png')
+course(alice, 'alice', 'undo', 'resume-private')
+assert not subprocess.check_output(['git', '-C', str(private_resume), 'status', '--porcelain'])
 private_records = alice / 'private/resume-private'
 answers = ['  exact spelling  ', 'line one\nline two', 'I scrolled to the link.']
 (private_records / 'answers.json').write_text(json.dumps(answers))
