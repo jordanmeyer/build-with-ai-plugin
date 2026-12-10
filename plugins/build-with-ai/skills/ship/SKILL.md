@@ -19,7 +19,7 @@ Read [the conversation rules](../../references/conversation.md) and [the design 
 
 1. Finish the README with these answers, add the chosen licence as `LICENSE` naming the team, and put the value sentence in `app/site.json` as the tagline.
 2. Read the plan, journal and backlog, and create `process/pitch-starter.pptx` with your PowerPoint ability: problem and user, cost today, a screenshot and the live link, how it works, the worked example, what changed after feedback, limitations and next steps, the team. Begin every slide's notes with "REWRITE:" and what the students must change.
-3. End the session, adding `--mine` to the publish command so the student keeps an own copy.
+3. End the session, adding `--mine` to the review command so the student keeps an own copy.
 
 ## The student sees
 

@@ -3,29 +3,22 @@ name: resume
 description: Build with AI Assignment 1. Convert an attached resume into a Duke-themed webpage.
 ---
 
-Read the resume attached to `$resume`. If missing, ask “Please attach your resume” and stop before searching files. If unreadable, request another copy and wait. Run `course start resume`. Follow [conversation](../../references/conversation.md) and [design](../../references/design.md). Explain Git retains published versions. Exclude private inputs from commits and journal quotes.
+Read the attachment to `$resume`. If missing, ask “Please attach your resume” and stop before searching files. If unreadable, request a replacement and wait. Run `course start resume`. Follow [conversation](../../references/conversation.md) and [design](../../references/design.md).
 
 ## First draft
 
-Convert the whole resume in the student's words and section order. Preserve employers, titles, dates, education and each entry’s bullets. Confirm redactions, omissions and substantive edits.
+Preserve the full resume’s wording, section order, employers, roles, dates, education and accomplishments. Confirm edits and redactions. Keep the source outside Git. Include a downloadable copy only on explicit request.
 
-Use the starter’s Duke colors and typography for the responsive layout. Ask separately about audience, emphasis, headline and public contacts. Propose useful public links for named projects, publications or organizations. Label approved links beside entries and verify them signed out.
+Use the starter’s Duke theme. Ask separately about audience, emphasis, headline and public contacts. Suggest useful links alongside relevant entries and verify approved links signed out. Ask separately about linking LinkedIn and using its portrait. Offer an uploaded photo or omission. Copy only the approved portrait.
 
-Request a public LinkedIn URL if available. Ask separately about linking it and using its photo. Save approved portraits locally or offer upload or omission.
+## Each publication
 
-Set name and headline in `app/site.json`. Check rendered entries against the attachment. Fix discrepancies.
+Set name and headline in `app/site.json`. Check the rendering against the attachment. Show the laptop preview. Request the student’s section-by-section source comparison; wait. Fix discrepancies and show revisions. Confirm the portrait and write the README.
 
-## Before each publication
+Follow the shared publication review. Explain that GitHub retains published history. An early request to publish still needs approval of the exact files and journal. Share the verified live URL and commit.
 
-Ask the student to compare the preview with their attachment section by section. Wait for their corrections or confirmation. Provide a preview they can open on their phone. Ask how easily they found their highlighted work or link starting from the top. Wait for their feedback. Apply requested changes, show the revision and get approval before publishing.
+Ask them to open the live URL on their phone and find their highlighted work or link from the top. Ask where they looked and how easily they found it. Wait for their report. If they request a fix, revise, repeat the source and publication review, then have them reopen the same URL. A satisfactory phone review needs no further push.
 
-Confirm the portrait, write the README, check, journal and publish. Verify the live address and show the recoverable commit.
+## Design experiment
 
-## Explore after publishing
-
-Ask what inspires the student’s design. Restyle within the Duke theme. Compare desktop and phone previews with the live draft. Offer both choices and wait:
-
-- “Revert these changes” runs `course undo resume`. Show the restored preview.
-- “Publish these changes” requires the same review. Verify the address.
-
-Repeat on request. Share live and repository links.
+After phone feedback, ask about design inspiration. Restyle within the Duke theme. Compare the preview with the live draft. Offer “Revert these changes” (`course undo resume`) or “Publish these changes” (repeat the publication and live-phone steps). Share the final site and repository.

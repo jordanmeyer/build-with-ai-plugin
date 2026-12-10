@@ -59,18 +59,33 @@ export function invite(dir, user) {
   gh('api', '-X', 'PUT', `repos/${repository(dir, 'origin')}/collaborators/${user}`, '-f', 'permission=push');
 }
 
-// Use the student's repository of this name as the given remote, creating it with Pages turned on before the first push.
-export function create(dir, remote) {
-  const { login } = identity(), name = basename(dir), full = `${login}/${name}`, url = offline ? standIn(full) : `https://github.com/${full}.git`;
-  const { tagline } = JSON.parse(readFileSync(join(dir, 'app/site.json'), 'utf8'));
-  if (offline) spawnSync('git', ['init', '-q', '--bare', '-b', 'main', url]);
-  else if (call(['repo', 'view', full]).status) {
-    gh('repo', 'create', full, '--public', '--description', tagline, '--homepage', `https://${login.toLowerCase()}.github.io/${name}/`);
-    call(['api', '-X', 'POST', `repos/${full}/pages`, '-f', 'build_type=workflow']);  // if this does not take, live() turns Pages on
+// Resolve unconfigured destinations for review without creating a public repository.
+export function ownRepository(dir) {
+  const full = `${identity().login}/${basename(dir)}`;
+  if (offline) {
+    if (!process.env.COURSE_GITHUB) throw Error('this project has no copy on GitHub yet');
+    const url = standIn(full);
+    return { full, url, exists: existsSync(url) };
   }
-  const git = args => spawnSync('git', args, { cwd: dir, env }).status;
-  if (!git(['fetch', '-q', url, 'main']) && git(['merge-base', 'HEAD', 'FETCH_HEAD'])) throw Error(`GitHub already has a repository ${full} with different work: rename this project's folder and publish again`);
-  git(['remote', 'add', remote, url]);
+  const result = call(['api', `repos/${full}`, '--silent']);
+  if (result.status && !result.stderr.includes('HTTP 404')) throw Error(`could not check ${full}: ${result.stderr.trim()}`);
+  return { full, url: `https://github.com/${full}.git`, exists: !result.status };
+}
+
+export function connect(dir, remote, expected, tagline) {
+  const { full, url, exists } = ownRepository(dir);
+  if (url !== expected) throw Error('GitHub account or destination changed: review again');
+  if (!exists) {
+    if (offline) {
+      const created = spawnSync('git', ['init', '-q', '--bare', '-b', 'main', url]);
+      if (created.status) throw Error('could not create local rehearsal repository');
+    } else {
+      gh('repo', 'create', full, '--public', '--description', tagline, '--homepage', `https://${full.split('/')[0].toLowerCase()}.github.io/${basename(dir)}/`);
+      call(['api', '-X', 'POST', `repos/${full}/pages`, '-f', 'build_type=workflow']);
+    }
+  }
+  const added = spawnSync('git', ['remote', 'add', remote, url], { cwd: dir, env });
+  if (added.status) throw Error(`could not set up ${remote}: check the destination and retry`);
 }
 
 export function address(dir) {

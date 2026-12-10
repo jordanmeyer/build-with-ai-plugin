@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "build-with-ai",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "The Build with AI course helper: plan, build, check and publish a browser app one session at a time, in plain language.",
   "author": {
     "name": "Jordan Meyer"
@@ -13,7 +13,7 @@
       "interface": {
         "displayName": "Build with AI",
         "shortDescription": "Turn a business problem into a published web app, one class session at a time.",
-        "longDescription": "One command per course stage asks you the questions that matter about your product while the agent does all technical work the same way for everyone. Every session ends with a live page on GitHub Pages, a journal entry in your own words and a saved version in your project's history.",
+        "longDescription": "Work through each course stage with a skill that asks about your product and handles the technical steps. Review the files and public journal before approving publication. For your résumé, try the live page on your phone and refine it from what you find.",
         "developerName": "Jordan Meyer",
         "category": "Development",
         "defaultPrompt": [

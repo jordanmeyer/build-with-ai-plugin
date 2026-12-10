@@ -1,11 +1,11 @@
 ---
 name: build
-description: Build with AI week 3. Build a prototype from a team plan, as $build <owner>/<name>, with no questions.
+description: Build with AI week 3. Build the prototype from an approved team plan with $build <owner>/<name>.
 ---
 
 # Build
 
-Read [the conversation rules](../../references/conversation.md), [what fits](../../references/scope.md) and [the design rules](../../references/design.md). Ask the student nothing in this session. If the student did not give the plan's address, tell them: "Start again as $build <owner>/<name>, using the address from your team's plan."
+Read [the conversation rules](../../references/conversation.md), [what fits](../../references/scope.md) and [the design rules](../../references/design.md). Use the plan for all build decisions. Ask for publication approval. If the student did not give the plan's address, tell them: "Start again as $build <owner>/<name>, using the address from your team's plan."
 
 ## Run
 

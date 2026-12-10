@@ -4,6 +4,8 @@ Install the course plugin in ChatGPT Work. Under the message box, choose **Plugi
 
 The [plugin package](plugins/build-with-ai/README.md) includes its seven skills, launchers, pinned tools, and web app starter. Setup installs the tools in the student's course folder on macOS or Windows.
 
+Existing course folders need the updated publication helper. After updating the plugin, ask the agent to run the installed plugin’s `course.sh setup` or `course.ps1 setup` from the existing course folder. This refreshes the helper and starter for future projects. Continue in the existing student project.
+
 ## Maintenance
 
 Edit `plugins/build-with-ai/plugin.json`, then run `python3 scripts/build.py` and `python3 scripts/check.py`. Commit the generated catalogs and Claude manifest with the change. Validate the Claude marketplace with `claude plugin validate .`.
