@@ -7,7 +7,7 @@ Seven skills help you plan, build, review and publish a browser app. Select a sk
 | Command | Stage | What you get |
 | --- | --- | --- |
 | `$setup` | Before class 1 | A course folder, a GitHub account and a first page |
-| `$resume` | Week 1 | Your resume website |
+| `$resume` | Week 1 | Your résumé website and private Canvas submission ZIP |
 | `$ideate` | Week 1 homework | Two project ideas |
 | `$plan` | Week 2 | A signed plan your team builds from |
 | `$build` | Week 3 | A prototype built from the plan |

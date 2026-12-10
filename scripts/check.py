@@ -2,11 +2,11 @@
 import re
 from build import ROOT, PLUGIN, catalogs, read_json
 
-WORDS, LINES = 2500, 600
+WORDS, LINES = 2900, 675
 for path, content in catalogs().items():
     assert (ROOT / path).read_text(encoding='utf-8') == content, f'{path} is stale: run scripts/build.py and commit it'
 
-guidance = sorted(PLUGIN.glob('skills/*/SKILL.md')) + sorted(PLUGIN.glob('references/*.md'))
+guidance = sorted(PLUGIN.glob('skills/**/*.md')) + sorted(PLUGIN.glob('references/*.md'))
 tool = sorted(PLUGIN.glob('scripts/*.mjs')) + [PLUGIN / 'course.sh', PLUGIN / 'course.ps1']
 words = sum(len(p.read_text(encoding='utf-8').split()) for p in guidance)
 lines = sum(len(p.read_text(encoding='utf-8').splitlines()) for p in tool)

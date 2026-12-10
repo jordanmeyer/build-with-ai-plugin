@@ -1,9 +1,9 @@
 ---
 name: resume
-description: Build with AI Assignment 1. Convert an attached resume into a Duke-themed webpage.
+description: Build with AI Assignment 1. Convert an attached resume into a Duke-themed webpage or create its private Canvas submission packet.
 ---
 
-Read the attachment to `$resume`. If missing, ask “Please attach your resume” and stop before searching files. If unreadable, request a replacement and wait. Run `course start resume`. Follow [conversation](../../references/conversation.md) and [design](../../references/design.md).
+For “please create my submission packet”, follow [submission](references/submission.md). For a new webpage, read the attachment to `$resume`. If missing, ask “Please attach your resume” and stop before searching files. If unreadable, request a replacement and wait. Run `course start resume`. Keep the available student–agent exchange in the private [submission record](references/submission.md) as you work. Follow [conversation](../../references/conversation.md) and [design](../../references/design.md).
 
 ## First draft
 
@@ -13,9 +13,9 @@ Use the starter’s Duke theme. Ask separately about audience, emphasis, headlin
 
 ## Each publication
 
-Set name and headline in `app/site.json`. Check the rendering against the attachment. Show the laptop preview. Request the student’s section-by-section source comparison; wait. Fix discrepancies and show revisions. Confirm the portrait and write the README.
+Set name and headline in `app/site.json`. Check the rendering against the attachment. Show the laptop preview. Request the student’s section-by-section source comparison; wait. Fix discrepancies and show revisions. Confirm the portrait. Describe the résumé in the README and omit links to private course records.
 
-Follow the shared publication review. Explain that GitHub retains published history. An early request to publish still needs approval of the exact files and journal. Share the verified live URL and commit.
+Follow the shared publication review. Explain that GitHub retains published history. An early request to publish still needs approval of the exact public files. Share the verified live URL and commit.
 
 Ask them to open the live URL on their phone and find their highlighted work or link from the top. Ask where they looked and how easily they found it. Wait for their report. If they request a fix, revise, repeat the source and publication review, then have them reopen the same URL. A satisfactory phone review needs no further push.
 

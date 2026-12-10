@@ -247,8 +247,10 @@ async function check() {
 }
 
 async function journal() {
-  const dir = target === 'ideas' ? join(course, 'ideas/journal') : join(existing(), 'process/journal');
   const skill = flag('--skill');
+  const privateResume = target === 'resume' && skill === 'resume';
+  const dir = privateResume ? join(course, 'private/resume/journal')
+    : target === 'ideas' ? join(course, 'ideas/journal') : join(existing(), 'process/journal');
   if (!skill) stop('say which skill this session used, with --skill');
   const text = readFileSync(0, 'utf8').trim();
   const missing = ['Asked for', 'Questions and answers', 'Changed', 'Checked'].filter(part => !new RegExp(`^## ${part}[ \\t]*\\n\\s*(?!#)\\S`, 'm').test(text));
@@ -260,7 +262,8 @@ async function journal() {
   const file = name(n);
   mkdirSync(dir, { recursive: true });
   writeFileSync(file, `# ${skill}, ${date} ${time.slice(0, 5)}\n\nAuthor: ${me.name} (${me.login})\nWorking alongside: ${flag('--with') ?? 'nobody'}\n\n${text}\n`);
-  if (target !== 'ideas') git(existing(), 'add', '--', relative(existing(), file));
+  if (privateResume) writeFileSync(join(existing(), '.git/course-private-journal'), git(existing(), 'rev-parse', 'HEAD'));
+  else if (target !== 'ideas') git(existing(), 'add', '--', relative(existing(), file));
   ok(`journal entry saved as ${relative(course, file)}`);
 }
 
@@ -320,7 +323,9 @@ function review() {
     if (base && !has(dir, base)) git(dir, 'fetch', '--no-tags', url, 'refs/heads/main');
     if (base && run('git', ['merge-base', '--is-ancestor', base, commit], { cwd: dir }).status)
       stop('destination contains different work: synchronize and check before reviewing again');
-    if (base !== commit && !git(dir, 'log', '-1', '--format=%H', commit, ...(base ? ['^' + base] : []), '--', 'process/journal/'))
+    const journalMark = join(dir, '.git/course-private-journal');
+    const logged = target === 'resume' && existsSync(journalMark) && readFileSync(journalMark, 'utf8') === head;
+    if (base !== commit && !logged && !git(dir, 'log', '-1', '--format=%H', commit, ...(base ? ['^' + base] : []), '--', 'process/journal/'))
       stop('no journal entry for this session');
     console.log('Destination: ' + url + ' (main)');
     showChanges(dir, commit, base);
@@ -358,10 +363,16 @@ async function publish() {
 }
 
 
+async function packet() {
+  if (target !== 'resume') stop('use packet resume for Assignment 1');
+  existing();
+  ok('submission ZIP: ' + (await import('./packet.mjs')).createPacket(course));
+}
+
 async function signin() { ok(await github.signin()); }
 async function signout() { github.signout(); ok('signed out of GitHub'); }
 
-const commands = { setup, signin, signout, new: create, clone, invite, start, dev, add, undo, 'plan-check': planCheck, check, journal, review, publish };
+const commands = { setup, signin, signout, new: create, clone, invite, start, dev, add, undo, 'plan-check': planCheck, check, journal, review, publish, packet };
 if (!Object.hasOwn(commands, command ?? '')) stop(`choose a command: ${Object.keys(commands).join(', ')}`);
 try { await commands[command](); }
 catch (error) { stop(error.message); }
