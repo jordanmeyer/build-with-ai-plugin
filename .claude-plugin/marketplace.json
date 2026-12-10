@@ -1,0 +1,17 @@
+{
+  "name": "build-with-ai-plugin",
+  "owner": {
+    "name": "Jordan Meyer"
+  },
+  "metadata": {
+    "description": "The Build with AI course helper: plan, build, check and publish a browser app one session at a time, in plain language."
+  },
+  "plugins": [
+    {
+      "name": "build-with-ai",
+      "category": "Development",
+      "source": "./plugins/build-with-ai",
+      "description": "Turn a business problem into a published web app, one class session at a time."
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+# Build with AI
+
+Install the course plugin in ChatGPT Work. Under the message box, choose **Plugins → Connect plugins → Browse all plugins → Add → Add a marketplace**. Enter `jordanmeyer/build-with-ai-plugin` as the source, use `main` if prompted for a Git ref, and leave sparse paths blank. Search for **Build with AI** by Jordan Meyer and click **+**. Return to your course project, type `$setup`, and select the Setup skill.
+
+The [plugin package](plugins/build-with-ai/README.md) includes its seven skills, launchers, pinned tools, and web app starter. Setup installs the tools in the student's course folder on macOS or Windows.
+
+## Maintenance
+
+Edit `plugins/build-with-ai/plugin.json`, then run `python3 scripts/build.py` and `python3 scripts/check.py`. Commit the generated catalogs and Claude manifest with the change. Validate the Claude marketplace with `claude plugin validate .`.
+
+On macOS, run `python3 scripts/rehearse.py` for the course workflow with local Git repositories standing in for GitHub. To reuse downloaded binaries and npm packages, pass `--toolchain "/path/to/course/.toolchain"`.
