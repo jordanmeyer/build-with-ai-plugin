@@ -184,6 +184,12 @@ course(alice, 'alice', 'new', 'setup-check', '--visibility', 'private')
 session(alice, 'alice', 'setup-check', 'Private setup check')
 course(alice, 'alice', 'new', 'resume-private', '--visibility', 'private')
 private_resume = alice / 'resume-private'
+course(alice, 'alice', 'new', 'resume', '--visibility', 'public')
+for path in (PLUGIN / 'skills/resume/assets').iterdir():
+    for name in ('resume', 'resume-private'):
+        assert (alice / name / 'app' / path.name).read_bytes() == path.read_bytes()
+assert not (alice / 'setup-check/app/resume.ts').exists()
+
 assert not (private_resume / '.github/workflows/pages.yml').exists()
 @contextmanager
 def resume_preview():

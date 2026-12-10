@@ -1,0 +1,27 @@
+.resume { max-width: 65rem; overflow-wrap: anywhere; }
+.resume-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 1.5rem; padding-bottom: 1.75rem; border-bottom: 2px solid var(--duke-navy-blue); }
+.resume-intro { min-width: 0; }
+.resume-header h1 { margin: 0; }
+.resume-header .lead { margin: .5rem 0; max-width: 50ch; color: var(--duke-cast-iron); }
+.resume address { display: flex; flex-wrap: wrap; gap: .25rem 1rem; font-size: .95rem; font-style: normal; }
+.resume-portrait { width: clamp(4rem, 10vw, 7rem); height: auto; aspect-ratio: 1; object-fit: cover; flex: none; border-radius: .25rem; }
+.resume a { color: var(--duke-royal-blue); text-decoration: underline; text-underline-offset: .17em; }
+.resume-feature { margin: .75rem 0; font-weight: 600; }
+.resume-section { display: grid; grid-template-columns: minmax(9rem, 1fr) minmax(0, 3fr); gap: 2rem; padding: 1.65rem 0; border-bottom: 1px solid var(--duke-limestone); }
+.resume-section h2 { margin: 0; }
+.resume-entry + .resume-entry { margin-top: 1.5rem; }
+.resume-entry { scroll-margin-top: 1rem; }
+.resume-entry p, .resume-entry ul { margin: .4rem 0; }
+.resume-entry ul { padding-inline-start: 1.25rem; }
+.resume-entry li + li { margin-top: .3rem; }
+.resume-role { display: flex; align-items: baseline; justify-content: space-between; gap: .25rem 1rem; }
+.resume-role h3, .resume-organization { font: 600 1.06rem/1.4 var(--duke-font-body); color: var(--duke-cast-iron); }
+.resume-role h3, .resume-role .resume-date { margin: 0; }
+.resume-date, .resume-detail { color: var(--duke-graphite); font-size: .94rem; }
+.resume-date { flex: none; max-width: 45%; }
+@media (max-width: 44rem) {
+  .resume-header { gap: .75rem; padding-bottom: 1.25rem; }
+  .resume-section { grid-template-columns: 1fr; gap: .85rem; padding: 1.25rem 0; }
+  .resume-role { display: grid; gap: .1rem; }
+  .resume-date { max-width: none; }
+}

@@ -106,9 +106,11 @@ async function setup() {
   ok(`${version.stdout.trim().replace('git version', 'git')} found`);
   ok(`Node ${process.versions.node} ready`);
   if (here !== join(toolchain, 'scripts')) {
-    for (const name of ['scripts', 'assets/starter']) rmSync(join(toolchain, name), { recursive: true, force: true });
-    cpSync(here, join(toolchain, 'scripts'), { recursive: true, filter: path => basename(path) !== 'node_modules' });
-    cpSync(join(here, '../assets/starter'), join(toolchain, 'assets/starter'), { recursive: true });
+    for (const name of ['scripts', 'assets/starter', 'skills/resume/assets']) {
+      const destination = join(toolchain, name);
+      rmSync(destination, { recursive: true, force: true });
+      cpSync(join(here, '..', name), destination, { recursive: true, filter: path => basename(path) !== 'node_modules' });
+    }
     for (const name of ['course.sh', 'course.ps1']) cpSync(join(here, '..', name), join(course, name));
   }
   await download('gh');
@@ -141,6 +143,7 @@ async function create() {
   const mode = visibility(flag('--visibility'));
   if (target === 'resume-private' && mode !== 'private') stop('resume-private requires private visibility');
   cpSync(join(here, '../assets/starter'), dir, { recursive: true, filter: p => mode === 'public' || basename(p) !== '.github' });
+  if (resumeProject) cpSync(join(here, '../skills/resume/assets'), join(dir, 'app'), { recursive: true });
   writeFileSync(join(dir, '.course-visibility'), mode + '\n');
   npm(dir, ['ci', '--prefer-offline'], 'could not install the project libraries');
   git(dir, 'init', '-q', '-b', 'main');

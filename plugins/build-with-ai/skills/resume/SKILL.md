@@ -9,7 +9,7 @@ First read [conversation](../../references/conversation.md), including the helpe
 
 Preserve the full resume’s wording, section order, employers, roles, dates, education and accomplishments. Confirm edits and redactions. Keep the source outside Git. Include a downloadable copy only on explicit request.
 
-Lay out the attached résumé in the starter’s Duke theme. Put a descriptive link beside the experience it supports so a recruiter can go directly from the claim to the work. Ask separately about audience, emphasis, headline and public contacts. Suggest useful links alongside relevant entries and verify approved links signed out. Ask separately about linking LinkedIn and using its portrait. Offer an uploaded photo or omission. Copy only the approved portrait.
+New public and private résumé projects start with the same [résumé layout](references/layout.md). Fill its content file with the student's approved material. Follow that layout for the first draft; keep the student's design experiment for later. Put a descriptive link beside the experience it supports so a recruiter can go directly from the claim to the work. Ask separately about audience, emphasis, headline and public contacts. Suggest useful links alongside relevant entries and verify approved links signed out. Ask separately about linking LinkedIn and using its portrait. Offer an uploaded photo or omission. Copy only the approved portrait.
 
 ## Each publication
 
