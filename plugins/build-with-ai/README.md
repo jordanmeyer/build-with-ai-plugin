@@ -13,3 +13,7 @@ Seven skills help you plan, build, review and publish a browser app. Select a sk
 | `$build` | Week 3 | A prototype built from the plan |
 | `$iterate` | Weeks 4 and 5 | One improvement per session, from feedback |
 | `$ship` | Week 5 | A finished README, your own copy and a pitch starter |
+
+## Remove the course tools
+
+From the course folder, ask your agent to run `bash course.sh signout` on macOS or `powershell -NoProfile -File .\course.ps1 signout` on Windows. You can then delete the course folder. Published projects stay on GitHub until you delete them there. Git and Apple's developer tools remain installed.
