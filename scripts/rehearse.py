@@ -2,7 +2,7 @@
 
 python3 scripts/rehearse.py --toolchain "<course folder>/.toolchain" copies an already-downloaded toolchain instead of downloading it.
 """
-import argparse, re, shutil, subprocess, tempfile
+import argparse, json, re, shutil, subprocess, tempfile, zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -29,7 +29,7 @@ def course(folder, user, *words, cwd=None, stdin=None, stops=None, extra=None):
 
 
 def head(repo, ref='main'):
-    return subprocess.run(['git', '-C', str(repo), 'rev-parse', ref], capture_output=True, text=True).stdout.strip()
+    return subprocess.run(['git', '-C', str(repo), 'rev-parse', '--verify', ref], capture_output=True, text=True).stdout.strip()
 
 
 def stage(project, *paths):
@@ -69,7 +69,7 @@ bob.mkdir(parents=True)
 shutil.copy2(alice / 'course.sh', bob)
 
 rp = alice / 'rp'
-course(alice, 'alice', 'new', 'rp')
+course(alice, 'alice', 'new', 'rp', '--visibility', 'public')
 course(alice, 'alice', 'check', 'rp')
 print('ok new and check pass')
 
@@ -147,7 +147,7 @@ publish(alice, 'alice', 'rp', approval)
 assert head(github / 'alice/rp.git') == head(rp, 'HEAD'), 'publish --mine must push to the plan repository'
 print("ok the plan's author joins a teammate's repository and keeps their own copy")
 
-course(alice, 'alice', 'new', 'other')
+course(alice, 'alice', 'new', 'other', '--visibility', 'public')
 work = tmp / 'unrelated'
 subprocess.run(['git', 'init', '-q', '-b', 'main', str(work)], check=True)
 subprocess.run(['git', '-C', str(work), '-c', 'user.name=x', '-c', 'user.email=x@example.com', 'commit', '-q', '--allow-empty', '-m', 'unrelated'], check=True)
@@ -174,6 +174,56 @@ subprocess.run(['git', '-C', str(rp), 'push', '-q', 'origin', tip + ':refs/heads
 publish(alice, 'alice', 'rp', approval, stops='destination changed')
 assert head(team) == tip
 print('ok hidden journal history is disclosed and a changed remote cannot be overwritten')
+
+# A private choice must survive setup, retries, cloning, and delivery, even when a remote changes.
+course(alice, 'alice', 'new', 'setup-check', stops='choose --visibility')
+course(alice, 'alice', 'new', 'setup-check', '--visibility', 'private')
+session(alice, 'alice', 'setup-check', 'Private setup check')
+course(alice, 'alice', 'new', 'resume-private', '--visibility', 'private')
+private_resume = alice / 'resume-private'
+assert not (private_resume / '.github/workflows/pages.yml').exists()
+course(alice, 'alice', 'check', 'resume-private')
+course(alice, 'alice', 'journal', 'resume-private', '--skill', 'resume', stdin=JOURNAL)
+approval, report = review(alice, 'alice', 'resume-private', 'Save private résumé')
+assert 'main, private' in report and 'access: alice' in report
+destination = github / 'alice/resume-private.git'
+subprocess.run(['git', 'init', '-q', '--bare', '-b', 'main', destination], check=True)
+publish(alice, 'alice', 'resume-private', approval, stops='destination is public')
+assert not head(destination)
+access_file = destination / 'course-access.json'
+access = {'visibility': 'private', 'audience': 'alice', 'pending': ''}
+access_file.write_text(json.dumps(access | {'audience': 'alice, stranger'}))
+publish(alice, 'alice', 'resume-private', approval, stops='destination changed')
+assert not head(destination)
+access_file.write_text(json.dumps(access))
+saved = publish(alice, 'alice', 'resume-private', approval)
+assert 'live at' not in saved and head(destination) == head(private_resume)
+course(alice, 'alice', 'review', 'resume-private', '-m', 'Personal copy', '--mine', stops='one final team repository')
+private_records = alice / 'private/resume-private'
+answers = ['  exact spelling  ', 'line one\nline two', 'I scrolled to the link.']
+(private_records / 'answers.json').write_text(json.dumps(answers))
+(private_records / 'submission.md').write_text(re.search(r'https://github.com/\S+/commit/[0-9a-f]+', saved)[0])
+(private_records / 'transcript.md').write_text('Partial: this exercise only.')
+course(alice, 'alice', 'packet', 'resume-private')
+with zipfile.ZipFile(private_records / 'resume-submission.zip') as packet:
+    assert set(packet.namelist()) == {'submission.md', 'questionnaire.md', 'decision-log.md', 'transcript.md', 'desktop.png', 'mobile.png'}
+    for answer in answers:
+        assert answer in packet.read('questionnaire.md').decode()
+    for view in ['desktop', 'mobile']:
+        assert packet.read(view + '.png') == subprocess.check_output(['git', '-C', str(destination), 'show', 'main:process/screenshots/' + view + '.png'])
+assert not subprocess.check_output(['git', '-C', str(destination), 'ls-tree', '-r', '--name-only', 'main', 'process/journal', 'private'])
+course(alice, 'alice', 'new', 'forecast', '--visibility', 'private')
+session(alice, 'alice', 'forecast', 'Team plan')
+course(bob, 'bob', 'clone', 'alice/forecast', '--as', 'forecast-prototype', '--own')
+session(bob, 'bob', 'forecast-prototype', 'Private prototype')
+course(bob, 'bob', 'clone', 'bob/forecast-prototype', '--as', 'forecast', '--own')
+session(bob, 'bob', 'forecast', 'Selected team prototype')
+course(alice, 'alice', 'clone', 'bob/forecast')
+session(alice, 'alice', 'forecast', 'Team submission')
+assert head(github / 'bob/forecast.git') == head(alice / 'forecast')
+course(alice, 'alice', 'review', 'forecast', '-m', 'Final', '--mine', stops='one final team repository')
+course(alice, 'alice', 'clone', 'alice/rp', '--as', 'forecast', stops='visibility differ')
+print('ok private setup, audience changes, résumé screenshots, inherited prototypes and shared team delivery')
 
 shutil.rmtree(tmp)
 print('rehearsal passed')

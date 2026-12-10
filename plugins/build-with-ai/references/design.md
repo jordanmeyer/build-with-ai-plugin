@@ -21,7 +21,7 @@ Every app uses the starter's Duke styling. `app/theme/base.css` styles headings,
 Write it like a good open-source README, for anyone who finds the project, never mentioning recruiters or the course:
 
 1. What the project is and the problem it solves.
-2. The live link and `process/screenshots/desktop.png`.
+2. The public live link or private local demo instructions, and `process/screenshots/desktop.png`.
 3. How to use it, with one worked example.
 4. How it works, in plain language.
 5. Limitations.

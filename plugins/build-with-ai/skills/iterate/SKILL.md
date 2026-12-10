@@ -5,7 +5,7 @@ description: Build with AI weeks 4 and 5. Improve the app one change at a time f
 
 # Iterate
 
-Read [the conversation rules](../../references/conversation.md) and [the design rules](../../references/design.md). Ask: "Who is working with you today?" Run `course start <project>` and tell the student the live address and the open backlog items.
+Read [the conversation rules](../../references/conversation.md) and [the design rules](../../references/design.md). Ask: "Who is working with you today?" Run `course start <project>` and show the open backlog and either the live address (public) or local preview (private).
 
 When the student pastes feedback, save each item as `process/backlog/<YYYY-MM-DD>-<short-title>.md`, starting with the lines `status: open`, `kind: feature` or `kind: bug`, `source: instructor`, `peer` or `team`, and `priority: high`, `medium` or `low`.
 
@@ -25,8 +25,8 @@ When the student pastes feedback, save each item as `process/backlog/<YYYY-MM-DD
 
 ## Choosing the team's prototype
 
-The owner of the chosen prototype runs `course clone <owner>/<name>-prototype --as <name> --own`, ends a session on `<name>` and runs `course invite <name> <usernames>`. Every teammate then runs `course clone <owner>/<name>`.
+The owner of the chosen prototype runs `course clone <owner>/<name>-prototype --as <name> --own`, ends a session on `<name>` and runs `course invite <name> <usernames>`. For a private project include the instructor, confirm invitations were accepted, and use this one shared repository for iteration and final delivery. Use a local demo or screen share to gather peer feedback. Every teammate then runs `course clone <owner>/<name>`.
 
 ## The student sees
 
-"The change is live at <address>." Name the next open backlog item.
+Give the accepted commit and the preview appropriate for the project visibility. Name the next open backlog item.

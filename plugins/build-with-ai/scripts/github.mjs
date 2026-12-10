@@ -1,14 +1,14 @@
 // Every call to GitHub goes through here. COURSE_OFFLINE=1 skips them all, for testing against a local stand-in.
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { basename, join } from 'node:path';
+import { basename, join, relative } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { env, installed, offline, toolchain } from './env.mjs';
 
 const call = (args, cwd) => spawnSync(installed('gh'), args, { cwd, env, encoding: 'utf8' });
 function gh(...args) {
   const result = call(args);
-  if (result.status) throw Error(/auth login/.test(result.stderr) ? 'not signed in to GitHub: run signin' : `GitHub said: ${result.stderr.trim()}`);
+  if (result.status !== 0) throw Error(/auth login/.test(result.stderr ?? '') ? 'not signed in to GitHub: run signin' : `GitHub said: ${(result.stderr || String(result.error)).trim()}`);
   return result.stdout.trim();
 }
 const identityFile = join(toolchain, 'identity.json');
@@ -59,33 +59,65 @@ export function invite(dir, user) {
   gh('api', '-X', 'PUT', `repos/${repository(dir, 'origin')}/collaborators/${user}`, '-f', 'permission=push');
 }
 
-// Resolve unconfigured destinations for review without creating a public repository.
-export function ownRepository(dir) {
-  const full = `${identity().login}/${basename(dir)}`;
-  if (offline) {
-    if (!process.env.COURSE_GITHUB) throw Error('this project has no copy on GitHub yet');
-    const url = standIn(full);
-    return { full, url, exists: existsSync(url) };
-  }
-  const result = call(['api', `repos/${full}`, '--silent']);
-  if (result.status && !result.stderr.includes('HTTP 404')) throw Error(`could not check ${full}: ${result.stderr.trim()}`);
-  return { full, url: `https://github.com/${full}.git`, exists: !result.status };
+export function repoName(url) {
+  if (offline) return relative(process.env.COURSE_GITHUB, url).split('\\').join('/').replace(/\.git$/, '');
+  const match = /^(?:https:\/\/github\.com\/|git@github\.com:)([\w.-]+\/[\w.-]+?)(?:\.git)?$/.exec(url);
+  if (!match) throw Error('use a github.com course repository');
+  return match[1];
 }
 
-export function connect(dir, remote, expected, tagline) {
-  const { full, url, exists } = ownRepository(dir);
-  if (url !== expected) throw Error('GitHub account or destination changed: review again');
-  if (!exists) {
+export function ownUrl(dir) {
+  const full = `${identity().login}/${basename(dir)}`;
+  return offline ? standIn(full) : `https://github.com/${full}.git`;
+}
+
+// Only a confirmed 404 represents a repository that can be created after approval.
+export function inspect(url) {
+  if (offline) {
+    if (!existsSync(url)) return null;
+    const marker = join(url, 'course-access.json');
+    return existsSync(marker) ? JSON.parse(readFileSync(marker)) : { visibility: 'public', audience: 'everyone' };
+  }
+  const full = repoName(url);
+  const result = call(['api', `repos/${full}`]);
+  if (result.status !== 0) {
+    if (result.stderr?.includes('HTTP 404')) return null;
+    throw Error('could not verify repository access: ' + (result.stderr || result.error));
+  }
+  const repo = JSON.parse(result.stdout);
+  if (repo.full_name.toLowerCase() !== full.toLowerCase()) throw Error('repository moved: review its new address');
+  if (repo.visibility === 'public') return { visibility: 'public', audience: 'everyone' };
+  if (repo.visibility !== 'private' || repo.has_pages) throw Error('private coursework needs a private repository with Pages off');
+  const users = gh('api', '--paginate', `repos/${full}/collaborators`, '--jq', '.[].login').split('\n').filter(Boolean);
+  // Team members can enumerate current collaborators. Owners can also see outstanding invitations.
+  const pending = repo.permissions?.admin
+    ? gh('api', '--paginate', `repos/${full}/invitations`, '--jq', '.[].invitee.login').split('\n').filter(Boolean).sort()
+    : null;
+  return { visibility: 'private', audience: [...new Set([repo.owner.login, ...users])].sort().join(', '),
+    pending: pending?.join(', ') || (pending ? '' : 'ask the owner to confirm pending invitations') };
+}
+
+export function connect(dir, remote, url, visibility, tagline) {
+  const full = repoName(url);
+  if (url !== ownUrl(dir)) throw Error('GitHub account or destination changed: review again');
+  if (!inspect(url)) {
     if (offline) {
       const created = spawnSync('git', ['init', '-q', '--bare', '-b', 'main', url]);
       if (created.status) throw Error('could not create local rehearsal repository');
+      writeFileSync(join(url, 'course-access.json'), JSON.stringify(initialAccess(url, visibility)));
     } else {
-      gh('repo', 'create', full, '--public', '--description', tagline, '--homepage', `https://${full.split('/')[0].toLowerCase()}.github.io/${basename(dir)}/`);
-      call(['api', '-X', 'POST', `repos/${full}/pages`, '-f', 'build_type=workflow']);
+      gh('repo', 'create', full, '--' + visibility, ...(visibility === 'public'
+        ? ['--description', tagline, '--homepage', `https://${full.split('/')[0].toLowerCase()}.github.io/${basename(dir)}/`] : []));
+      if (visibility === 'public') call(['api', '-X', 'POST', `repos/${full}/pages`, '-f', 'build_type=workflow']);
     }
   }
   const added = spawnSync('git', ['remote', 'add', remote, url], { cwd: dir, env });
   if (added.status) throw Error(`could not set up ${remote}: check the destination and retry`);
+}
+
+export function initialAccess(url, visibility) {
+  return visibility === 'public' ? { visibility, audience: 'everyone' }
+    : { visibility, audience: repoName(url).split('/')[0], pending: '' };
 }
 
 export function address(dir) {

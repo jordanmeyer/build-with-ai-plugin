@@ -20,7 +20,7 @@ Read [the conversation rules](../../references/conversation.md) and [what fits](
 
 ## Run
 
-1. Run `course new <name>`, with the app's name in lowercase words joined by hyphens.
+1. Confirm the instructor-assigned team visibility and who needs the plan. Run `course new <name> --visibility <choice>`, with the app's name in lowercase words joined by hyphens.
 2. Write `process/plan.md` with each question above as a `##` heading, word for word without its number, and the student's answer beneath it.
 3. Read the plan back with a one-line tagline drawn from the answer to question 3, and ask: "Does this say what you mean? Say 'approved', or tell me what to change."
 4. Add a `## Technical notes` section for the building agent: screens, calculations and libraries. End the file with `Approved by <student's name> on <YYYY-MM-DD>`.
@@ -28,4 +28,4 @@ Read [the conversation rules](../../references/conversation.md) and [what fits](
 
 ## The student sees
 
-"Your plan is saved and published at <address>. Your team builds from it next week: share the GitHub address <owner>/<name>."
+Give the signed plan’s commit and repository address. For a private plan, invite the instructor and assigned builders before handoff and confirm access. For a public plan, also give the Pages link.

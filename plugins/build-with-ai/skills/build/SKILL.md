@@ -1,11 +1,11 @@
 ---
 name: build
-description: Build with AI week 3. Build the prototype from an approved team plan with $build <owner>/<name>.
+description: Build with AI week 3. Build the prototype from an approved team plan using its GitHub repository.
 ---
 
 # Build
 
-Read [the conversation rules](../../references/conversation.md), [what fits](../../references/scope.md) and [the design rules](../../references/design.md). Use the plan for all build decisions. Ask for publication approval. If the student did not give the plan's address, tell them: "Start again as $build <owner>/<name>, using the address from your team's plan."
+Read [the conversation rules](../../references/conversation.md), [what fits](../../references/scope.md) and [the design rules](../../references/design.md). Use the plan for all build decisions. Follow the shared review for the plan’s visibility. If the student did not give the plan's address, tell them: "Start again as $build <owner>/<name>, using the address from your team's plan."
 
 ## Run
 
@@ -16,4 +16,4 @@ Read [the conversation rules](../../references/conversation.md), [what fits](../
 
 ## The student sees
 
-Tell the student what was built, two things to try, and what the plan left out, then give the live address.
+Tell the student what was built, two things to try, and what the plan left out, then give the commit. For a private prototype, invite only the instructor and assigned reviewers/builders, confirm access, and demonstrate locally. For a public prototype, also give the live address.

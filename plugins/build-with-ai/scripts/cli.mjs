@@ -3,10 +3,11 @@
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { accessSync, constants, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statfsSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, relative, sep } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { course, env, installed, offline, pins, toolchain, unpacked } from './env.mjs';
 import * as github from './github.mjs';
 
@@ -117,14 +118,35 @@ async function setup() {
   ok('browser for checks ready');
 }
 
+function visibility(value) {
+  if (!['public', 'private'].includes(value)) stop('choose --visibility private or --visibility public');
+  return value;
+}
+const resumeProject = ['resume', 'resume-private'].includes(target);
+function projectVisibility(dir) {
+  const setting = run('git', ['config', '--local', '--get', 'course.visibility'], { cwd: dir }).stdout.trim();
+  const marker = run('git', ['show', 'HEAD:.course-visibility'], { cwd: dir }).stdout.trim();
+  if (setting && marker && setting !== marker) stop('project visibility changed: review the project before continuing');
+  return visibility(setting || marker);
+}
+function checkAccess(url, mode, allowNew = false) {
+  const actual = github.inspect(url);
+  if (!actual && !allowNew) stop('repository is missing or inaccessible: check the invitation and address');
+  if (actual && actual.visibility !== mode) stop(`destination is ${actual.visibility}; this project requires ${mode}`);
+  return actual;
+}
 async function create() {
   const dir = project();
   if (existsSync(dir)) stop(`${target} already exists`);
-  cpSync(join(here, '../assets/starter'), dir, { recursive: true });
+  const mode = visibility(flag('--visibility'));
+  if (target === 'resume-private' && mode !== 'private') stop('resume-private requires private visibility');
+  cpSync(join(here, '../assets/starter'), dir, { recursive: true, filter: p => mode === 'public' || basename(p) !== '.github' });
+  writeFileSync(join(dir, '.course-visibility'), mode + '\n');
   npm(dir, ['ci', '--prefer-offline'], 'could not install the project libraries');
   git(dir, 'init', '-q', '-b', 'main');
   identify(dir);
-  git(dir, 'add', '--', ...readdirSync(join(here, '../assets/starter')));
+  git(dir, 'config', '--local', 'course.visibility', mode);
+  git(dir, 'add', '--', '.course-visibility', ...readdirSync(join(here, '../assets/starter')).filter(p => existsSync(join(dir, p))));
   git(dir, 'commit', '-q', '-m', `Start ${target} from the course starter`);
   ok(`created ${target}`);
 }
@@ -134,7 +156,11 @@ async function clone() {
   const dir = join(course, folder);
   if (!folder) stop('name the repository to copy, as owner/name');
   const own = rest.includes('--own'), source = github.accept(target);
+  const sourceInfo = github.inspect(source);
+  if (!sourceInfo) stop('source repository is missing or inaccessible: accept the invitation and check the address');
+  const mode = visibility(sourceInfo.visibility);
   if (existsSync(dir)) {
+    if (projectVisibility(dir) !== mode) stop('source and local project visibility differ; use a separate checkout');
     // The plan's author joining or adopting a prototype built from that plan: move the plan's folder forward to it.
     if (run('git', ['fetch', '-q', source, 'main'], { cwd: dir }).status || run('git', ['merge', '-q', '--ff-only', 'FETCH_HEAD'], { cwd: dir }).status)
       stop(`${folder} already exists`);
@@ -149,13 +175,25 @@ async function clone() {
     identify(dir);
     if (own) git(dir, 'remote', 'rename', 'origin', 'template');
   }
+  const marker = run('git', ['show', 'HEAD:.course-visibility'], { cwd: dir }).stdout.trim();
+  if (marker && marker !== mode) stop('source repository visibility differs from its project record');
+  git(dir, 'config', '--local', 'course.visibility', mode);
   npm(dir, ['ci', '--prefer-offline'], 'could not install the project libraries');
   ok(`copied ${target} into ${folder}`);
+}
+
+function access() {
+  const dir = existing();
+  const url = git(dir, 'remote', 'get-url', 'origin');
+  const state = checkAccess(url, projectVisibility(dir));
+  ok(`${url} (${state.visibility}); access: ${state.audience}`);
+  if (state.pending) ok('pending invitations: ' + state.pending);
 }
 
 async function invite() {
   const dir = existing();
   if (!rest.length) stop('name the GitHub usernames to invite');
+  checkAccess(git(dir, 'remote', 'get-url', 'origin'), projectVisibility(dir));
   for (const user of rest) {
     if (!offline) github.invite(dir, user);
     ok(offline ? `offline: did not invite ${user}` : `invited ${user}; they accept by running clone`);
@@ -164,13 +202,22 @@ async function invite() {
 
 async function start() {
   const dir = existing();
+  if (flag('--visibility')) {
+    const mode = visibility(flag('--visibility'));
+    for (const remote of git(dir, 'remote').split('\n').filter(Boolean)) checkAccess(git(dir, 'remote', 'get-url', remote), mode);
+    const old = run('git', ['config', '--local', '--get', 'course.visibility'], { cwd: dir }).stdout.trim();
+    const marker = run('git', ['show', 'HEAD:.course-visibility'], { cwd: dir }).stdout.trim();
+    if ([old, marker].some(v => v && v !== mode)) stop('use a fresh project for a different visibility');
+    git(dir, 'config', '--local', 'course.visibility', mode);
+  }
+  const mode = projectVisibility(dir);
   const unsaved = git(dir, 'status', '--porcelain');
   if (hasRemote(dir, 'origin')) {
     git(dir, 'fetch', '-q', 'origin');
     if (!unsaved) combine(dir);
     ok(unsaved ? 'unsaved changes kept; bring in teammates\' work before the publication review' : 'teammates\' published work is included');
   }
-  ok(`live at ${github.address(dir) ?? '(not published yet)'}`);
+  ok(mode === 'private' ? 'private repository; preview locally' : `live at ${github.address(dir) ?? '(not published yet)'}`);
   const folder = sub => existsSync(join(dir, 'process', sub)) ? readdirSync(join(dir, 'process', sub)).filter(name => name.endsWith('.md')).map(name => name.slice(0, -3)).sort() : [];
   for (const name of folder('journal').slice(-3)) ok(`journal: ${name}`);
   for (const name of folder('backlog').filter(name => /^status: open/m.test(readFileSync(join(dir, `process/backlog/${name}.md`), 'utf8')))) ok(`open: ${name}`);
@@ -178,7 +225,23 @@ async function start() {
 }
 
 async function dev() {
-  spawnSync(process.execPath, ['node_modules/vite/bin/vite.js'], { cwd: existing(), env, stdio: 'inherit' });
+  const dir = existing();
+  if (!rest.includes('--phone')) {
+    spawnSync(process.execPath, ['node_modules/vite/bin/vite.js'], { cwd: dir, env, stdio: 'inherit' });
+    return;
+  }
+  process.chdir(dir);
+  const vite = await import(pathToFileURL(createRequire(join(dir, 'package.json')).resolve('vite')).href);
+  const server = await vite.createServer({ server: { host: '127.0.0.1' }, plugins: [{
+    name: 'course-phone-preview', configureServer(server) {
+      server.middlewares.use('/__course_phone', (_req, res) => {
+        res.setHeader('Content-Type', 'text/html; charset=utf-8');
+        res.end('<!doctype html><title>Phone-width preview</title><style>body{margin:0;background:#eee}iframe{display:block;width:min(390px,100%);height:min(844px,100vh);margin:auto;border:0;background:white}</style><iframe title="Interactive phone-width preview" src="/"></iframe>');
+      });
+    },
+  }] });
+  await server.listen();
+  ok('open the interactive preview: ' + server.resolvedUrls.local[0] + '__course_phone');
 }
 
 // Add a library only if it is permissively licensed, at least a year old and widely used.
@@ -248,8 +311,8 @@ async function check() {
 
 async function journal() {
   const skill = flag('--skill');
-  const privateResume = target === 'resume' && skill === 'resume';
-  const dir = privateResume ? join(course, 'private/resume/journal')
+  const privateResume = resumeProject && skill === 'resume';
+  const dir = privateResume ? join(course, 'private', target, 'journal')
     : target === 'ideas' ? join(course, 'ideas/journal') : join(existing(), 'process/journal');
   if (!skill) stop('say which skill this session used, with --skill');
   const text = readFileSync(0, 'utf8').trim();
@@ -275,18 +338,13 @@ function requireStaged(dir) {
   if (has(dir, 'MERGE_HEAD')) stop('finish the merge and check the combined page');
 }
 
-function destination(dir, name) {
-  let url;
-  if (hasRemote(dir, name)) {
-    url = git(dir, 'remote', 'get-url', '--push', '--all', name);
-    if (url.includes('\n') || url !== git(dir, 'remote', 'get-url', name)) stop('use one matching fetch and push address per destination');
-  } else {
-    const own = github.ownRepository(dir);
-    if (!own.exists) return { name, url: own.url, base: '' };
-    url = own.url;
-  }
-  const base = git(dir, 'ls-remote', '--heads', url, 'refs/heads/main').split('\t')[0];
-  return { name, url, base };
+function destination(dir, name, mode) {
+  const configured = hasRemote(dir, name);
+  const url = configured ? git(dir, 'remote', 'get-url', '--push', '--all', name) : github.ownUrl(dir);
+  if (configured && (url.includes('\n') || url !== git(dir, 'remote', 'get-url', name))) stop('use one matching fetch and push address per destination');
+  const actual = checkAccess(url, mode, !configured);
+  const base = actual ? git(dir, 'ls-remote', '--heads', url, 'refs/heads/main').split('\t')[0] : '';
+  return { name, url, base, access: actual ?? github.initialAccess(url, mode) };
 }
 
 // Walk each outgoing commit, including files added and removed between two local commits.
@@ -301,7 +359,7 @@ function showChanges(dir, commit, base) {
       { cwd: dir, fail: 'could not list outgoing journal files' }).stdout.split('\0').filter(Boolean);
     for (const file of journals) {
       const body = run('git', ['cat-file', 'blob', id + ':' + file], { cwd: dir, fail: 'could not read the reviewed journal' }).stdout;
-      console.log('Public journal ' + JSON.stringify(file));
+      console.log('Shared journal ' + JSON.stringify(file));
       process.stdout.write(body);
       console.log('\nEnd of journal');
     }
@@ -310,7 +368,7 @@ function showChanges(dir, commit, base) {
 
 function review() {
   const dir = existing(), message = flag('-m');
-  if (!message) stop('supply a public commit message using -m');
+  if (!message) stop('supply a commit message using -m');
   requireStaged(dir);
   const checked = join(dir, '.git/course-checked');
   if (!existsSync(checked) || readFileSync(checked, 'utf8') !== fingerprint(dir)) stop('the app changed: run check before review');
@@ -318,19 +376,25 @@ function review() {
   if (conflicts.stdout.includes('leftover conflict marker')) stop('resolve conflict markers before review');
   const head = git(dir, 'rev-parse', 'HEAD'), tree = git(dir, 'write-tree');
   const commit = tree === git(dir, 'rev-parse', 'HEAD^{tree}') ? head : git(dir, 'commit-tree', tree, '-p', head, '-m', message);
-  const remotes = (rest.includes('--mine') ? ['origin', 'mine'] : ['origin']).map(name => destination(dir, name));
-  for (const { url, base } of remotes) {
+  const mode = projectVisibility(dir);
+  if (mode === 'private' && rest.includes('--mine')) stop('private projects share one final team repository');
+  if (mode === 'private' && has(dir, commit + ':.github/workflows/pages.yml')) stop('remove the Pages workflow from the private project before sharing');
+  const proposed = run('git', ['show', commit + ':.course-visibility'], { cwd: dir }).stdout.trim();
+  if ((proposed || has(dir, 'HEAD:.course-visibility')) && proposed !== mode) stop('the staged visibility differs from the project');
+  const remotes = (rest.includes('--mine') ? ['origin', 'mine'] : ['origin']).map(name => destination(dir, name, mode));
+  for (const { url, base, access } of remotes) {
     if (base && !has(dir, base)) git(dir, 'fetch', '--no-tags', url, 'refs/heads/main');
     if (base && run('git', ['merge-base', '--is-ancestor', base, commit], { cwd: dir }).status)
       stop('destination contains different work: synchronize and check before reviewing again');
     const journalMark = join(dir, '.git/course-private-journal');
-    const logged = target === 'resume' && existsSync(journalMark) && readFileSync(journalMark, 'utf8') === head;
+    const logged = resumeProject && existsSync(journalMark) && readFileSync(journalMark, 'utf8') === head;
     if (base !== commit && !logged && !git(dir, 'log', '-1', '--format=%H', commit, ...(base ? ['^' + base] : []), '--', 'process/journal/'))
       stop('no journal entry for this session');
-    console.log('Destination: ' + url + ' (main)');
+    console.log(`Destination: ${url} (main, ${mode}); access: ${access.audience}`);
+    if (access.pending) console.log('Pending invitations: ' + access.pending);
     showChanges(dir, commit, base);
   }
-  const record = JSON.stringify({ head, tree, commit, remotes });
+  const record = JSON.stringify({ head, tree, commit, mode, remotes });
   const approval = createHash('sha256').update(record).digest('hex');
   writeFileSync(join(dir, '.git/course-review-' + approval), record);
   ok('review ID ' + approval);
@@ -343,36 +407,48 @@ async function publish() {
   if (!existsSync(file)) stop('review this version again');
   const record = readFileSync(file, 'utf8');
   if (createHash('sha256').update(record).digest('hex') !== approval) stop('the review changed: review again');
-  const { commit, tree, head, remotes } = JSON.parse(record);
+  const { commit, tree, head, mode, remotes } = JSON.parse(record);
+  if (mode !== projectVisibility(dir)) stop('visibility changed: review again');
   requireStaged(dir);
   const current = git(dir, 'rev-parse', 'HEAD');
   if (![head, commit].includes(current) || tree !== git(dir, 'write-tree')) stop('files, journal, or history changed: review again');
   for (const reviewed of remotes) {
-    const now = destination(dir, reviewed.name);
-    if (now.url !== reviewed.url || ![reviewed.base, commit].includes(now.base)) stop('destination changed: review again');
+    const now = destination(dir, reviewed.name, mode);
+    if (now.url !== reviewed.url || JSON.stringify(now.access) !== JSON.stringify(reviewed.access) || ![reviewed.base, commit].includes(now.base)) stop('destination changed: review again');
   }
   git(dir, 'update-ref', 'refs/heads/main', commit, current);
-  for (const { name, url, base } of remotes) {
-    if (!hasRemote(dir, name)) github.connect(dir, name, url, JSON.parse(git(dir, 'show', commit + ':app/site.json')).tagline);
-    if (destination(dir, name).base !== commit) {
+  for (const { name, url, base, access } of remotes) {
+    if (!hasRemote(dir, name)) github.connect(dir, name, url, mode, JSON.parse(git(dir, 'show', commit + ':app/site.json')).tagline);
+    const now = destination(dir, name, mode);
+    if (now.url !== url || JSON.stringify(now.access) !== JSON.stringify(access)) stop('destination access changed: review again');
+    if (now.base !== commit) {
       // Review already verified ancestry. The lease also detects remote changes during the push.
       git(dir, '-c', 'push.followTags=false', 'push', '--recurse-submodules=no', '--force-with-lease=refs/heads/main:' + base, url, commit + ':refs/heads/main');
     }
-    ok(offline ? 'pushed (offline: live site not checked)' : `live at ${await github.live(dir, name, commit)}`);
+    ok(`saved commit: https://github.com/${github.repoName(url)}/commit/${commit}`);
+    if (mode === 'public') ok(offline ? 'pushed (offline: live site not checked)' : `live at ${await github.live(dir, name, commit)}`);
   }
 }
 
 
 async function packet() {
-  if (target !== 'resume') stop('use packet resume for Assignment 1');
-  existing();
-  ok('submission ZIP: ' + (await import('./packet.mjs')).createPacket(course));
+  if (!resumeProject) stop('choose the Assignment 1 résumé project');
+  const dir = existing(), mode = projectVisibility(dir);
+  const remote = destination(dir, 'origin', mode);
+  const head = git(dir, 'rev-parse', 'HEAD');
+  if (remote.base !== head) stop('use the accepted version saved on GitHub');
+  const screenshots = mode === 'private' ? ['desktop', 'mobile'].map(view => {
+    const blob = spawnSync('git', ['show', head + ':process/screenshots/' + view + '.png'], { cwd: dir, maxBuffer: 1 << 26 });
+    if (blob.status !== 0) stop('the submitted commit is missing its screenshots');
+    return [view + '.png', blob.stdout];
+  }) : [];
+  ok('submission ZIP: ' + (await import('./packet.mjs')).createPacket(course, target, screenshots, `https://github.com/${github.repoName(remote.url)}/commit/${head}`));
 }
 
 async function signin() { ok(await github.signin()); }
 async function signout() { github.signout(); ok('signed out of GitHub'); }
 
-const commands = { setup, signin, signout, new: create, clone, invite, start, dev, add, undo, 'plan-check': planCheck, check, journal, review, publish, packet };
+const commands = { setup, signin, signout, new: create, clone, access, invite, start, dev, add, undo, 'plan-check': planCheck, check, journal, review, publish, packet };
 if (!Object.hasOwn(commands, command ?? '')) stop(`choose a command: ${Object.keys(commands).join(', ')}`);
 try { await commands[command](); }
 catch (error) { stop(error.message); }

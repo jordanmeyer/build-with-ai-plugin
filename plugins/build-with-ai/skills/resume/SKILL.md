@@ -3,7 +3,7 @@ name: resume
 description: Build with AI Assignment 1. Convert an attached resume into a Duke-themed webpage or create its private Canvas submission packet.
 ---
 
-For “please create my submission packet”, follow [submission](references/submission.md). For a new webpage, read the attachment to `$resume`. If missing, ask “Please attach your resume” and stop before searching files. If unreadable, request a replacement and wait. Run `course start resume`. Keep the available student–agent exchange in the private [submission record](references/submission.md) as you work. Follow [conversation](../../references/conversation.md) and [design](../../references/design.md).
+First read [conversation](../../references/conversation.md), including the helper version check. For “please create my submission packet”, follow [submission](references/submission.md). For a new webpage, read the attachment to `$resume`. If missing, ask “Please attach your resume” and stop before searching files. If unreadable, request a replacement and wait. Ask whether this résumé will be public or shared privately with the instructor. Use a separate project: `course new resume-private --visibility private` or `course new resume --visibility public`. Never put a private résumé into a previous public setup project. If the old setup occupies the public resume folder, reuse it only after an explicit public choice and verified public origin; use a fresh resume-private for a private choice. For a returning student, confirm the same choice and use `course start <project>` in the matching project. Never copy public history into the private résumé. Keep the available student–agent exchange in the private [submission record](references/submission.md) as you work. Follow [design](../../references/design.md).
 
 ## First draft
 
@@ -15,10 +15,10 @@ Use the starter’s Duke theme. Ask separately about audience, emphasis, headlin
 
 Set name and headline in `app/site.json`. Check the rendering against the attachment. Show the laptop preview. Request the student’s section-by-section source comparison; wait. Fix discrepancies and show revisions. Confirm the portrait. Describe the résumé in the README and omit links to private course records.
 
-Follow the shared publication review. Explain that GitHub retains published history. An early request to publish still needs approval of the exact public files. Share the verified live URL and commit.
+Save the accepted draft using the shared review. Public: share the verified Pages and commit links. Private: share the private commit link and invite only the instructor. Keep the original attachment outside either repository.
 
-Ask them to open the live URL on their phone and find their highlighted work or link from the top. Ask where they looked and how easily they found it. Wait for their report. If they request a fix, revise, repeat the source and publication review, then have them reopen the same URL. A satisfactory phone review needs no further push.
+For a public version, have the student open the live URL on their phone. For a private version, open the interactive phone-width local preview from the shared instructions. Ask them to find the highlighted work from the top and report where they looked and how easily they found it. Wait for their report before continuing. After revisions repeat the source comparison, approval and student review on the accepted version.
 
 ## Design experiment
 
-After phone feedback, ask about design inspiration. Restyle within the Duke theme. Compare the preview with the live draft. Offer “Revert these changes” (`course undo resume`) or “Publish these changes” (repeat the publication and live-phone steps). Share the final site and repository.
+After their report, ask about design inspiration. Restyle within the Duke theme. Compare the redesign against the saved draft (use the committed screenshot or a separate local preview for private work). Offer to restore it with `course undo <project>` or save the approved revision to the same audience. On a revert, verify the restored draft matches the accepted commit. Then follow [submission](references/submission.md) when requested.

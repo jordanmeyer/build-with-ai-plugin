@@ -12,7 +12,7 @@ Seven skills help you plan, build, review and publish a browser app. Select a sk
 | `$plan` | Week 2 | A signed plan your team builds from |
 | `$build` | Week 3 | A prototype built from the plan |
 | `$iterate` | Weeks 4 and 5 | One improvement per session, from feedback |
-| `$ship` | Week 5 | A finished README, your own copy and a pitch starter |
+| `$ship` | Week 5 | Final team commit, demo instructions and pitch materials |
 
 ## Remove the course tools
 

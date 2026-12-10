@@ -12,8 +12,8 @@ function record(path) {
   return text;
 }
 
-export function createPacket(course) {
-  const dir = join(course, 'private/resume');
+export function createPacket(course, project, screenshots, commitUrl) {
+  const dir = join(course, 'private', project);
   const answers = JSON.parse(record(join(dir, 'answers.json')));
   if (!Array.isArray(answers) || answers.length !== questions.length || !answers.every(a => typeof a === 'string' && a.trim()))
     throw Error('collect all three student answers before creating the packet');
@@ -26,6 +26,8 @@ export function createPacket(course) {
     'decision-log.md': entries.map(name => record(join(dir, 'journal', name))).join('\n'),
     'transcript.md': record(join(dir, 'transcript.md')),
   };
+  if (!files['submission.md'].includes(commitUrl)) throw Error('record the accepted GitHub commit in submission.md: ' + commitUrl);
+  Object.assign(files, Object.fromEntries(screenshots));
   const stage = mkdtempSync(join(dir, '.packet-'));
   const name = 'resume-submission.zip';
   try {
