@@ -4,7 +4,7 @@ python3 scripts/rehearse.py --toolchain "<course folder>/.toolchain" copies an a
 """
 import argparse, json, re, shutil, subprocess, tempfile, zipfile
 from pathlib import Path
-from package_desktop_starters import package
+import os
 from contextlib import contextmanager
 from urllib.parse import urljoin, urlsplit
 from urllib.request import urlopen
@@ -57,14 +57,17 @@ def session(folder, user, project, message):
     return approval
 
 
-starter = package(tmp, windows=False)
 for user in ('alice', 'bob'):
     root = tmp / user / 'bwai'
-    with zipfile.ZipFile(starter) as archive:
-        archive.extractall(root.parent)
+    root.mkdir(parents=True)
+    subprocess.run(['bash', PLUGIN / 'skills/setup/scripts/prepare.sh'], cwd=root, check=True,
+                   env={**os.environ, 'HOME': str(root.parent)})
+    # This unattended regression suite drives the headless renderer. The Mac in-app
+    # browser requires a desktop agent session; exercise it with the native pilot.
+    for profile in root.glob('*/.codex/config.toml'):
+        profile.write_text(profile.read_text().replace('browser_use = true', 'browser_use = false'))
     if args.toolchain:
         cache = root / '.toolchain'
-        cache.mkdir()
         for entry in args.toolchain.iterdir():
             if entry.is_dir() and entry.name.startswith(('node-v', 'gh_', 'chrome-headless-shell-')):
                 shutil.copytree(entry, cache / entry.name, symlinks=True)

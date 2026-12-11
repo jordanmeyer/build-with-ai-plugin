@@ -1,12 +1,12 @@
-# Desktop course starter
+# Desktop course setup
 
-Build both downloads with `python3 scripts/package_desktop_starters.py /path/to/output` from the plugin checkout. Each ZIP includes a start page and the local course plugin. Use the starter matching the student’s computer. On macOS the helper uses Apple Git. Windows 11 needs Git for Windows and support for the native MXC sandbox.
+Install Build with AI from the GitHub marketplace in Assignment 0. Open an empty `~/bwai` as a Local project. The first Setup invocation runs the installed plugin’s offline preparer using macOS Bash or the Bash included with Git for Windows. It creates four scoped workspaces, installs the bundled helper files, and writes a harmless outside.txt marker in bwai. It writes only inside bwai. The student edits the marker and opens bwai/setup as a new Local project. Setup verifies the effective profile before the one-time course GitHub sign-in. Windows 11 needs Git for Windows and a desktop client with native MXC support.
 
-**Pilot status.** On macOS, the course permissions block the pinned Chromium renderer from registering its Mach service. The preview check stops setup before GitHub authorization. The Windows 11 starter is available for end-to-end testing.
+On macOS the agent uses the desktop app’s built-in browser to view the local build and save screenshots. Each workspace allows one exact HTTP origin on 127.0.0.1, including its port. Other origins are denied by default. Windows uses the pinned headless renderer.
 
-## What the starter selects
+## Course permissions
 
-The student extracts bwai directly into their home folder, moves the harmless outside test folder beside it, and opens the workspace for the activity as the primary Work Local project. The local marketplace contains all seven skills. Fresh chats should show the following selections.
+Open the activity folder as the primary Work Local project. Check the permission name in a fresh chat.
 
 | Folder | Activity | Effective permission name |
 | --- | --- | --- |
@@ -19,8 +19,8 @@ Each profile names the exact writable activity folder. Its launchers and setting
 
 These are student-selected defaults. A legacy sandbox setting, organization policy, separately configured connected tools, credentials, or a switch to another mode can affect the actual access. The shell profile cannot limit an authorized GitHub account to one repository. Use the course-only account and check its username and audience at every save. Use the setup workspace to sign out at the end of the course.
 
-Before requesting GitHub device authorization, the sign-in helper checks file and network access, opens a disposable localhost page with the pinned renderer and captures a screenshot. If any check fails, it stops and reports the diagnostic. The preview binds to 127.0.0.1. Both profiles permit local binding, which can also expose other local services. Students open the exact preview, external links and public Pages URL in their own browser. For an inconclusive permission check, retain the message and consult the instructor.
+Before requesting GitHub device authorization, the sign-in helper checks file and network access, verifies a fresh in-app capture on Mac or captures a disposable local page with the Windows renderer. If any check fails, it stops and reports the diagnostic. The preview binds to 127.0.0.1. Both profiles permit local binding, which can also expose other local services. Students open the exact preview, external links and public Pages URL in their own browser. For an inconclusive permission check, retain the message and consult the instructor.
 
 ## Existing course folders
 
-Keep a backup of the old bwai folder before extracting the new starter. Start the new setup workspace with the same course account. Move existing Git checkouts intact into the workspace for that activity, preserving their .git directories and visibility. Move the individual résumé’s private records into the résumé workspace’s private directory alongside its checkout. Keep originals outside the checkout. Inspect any existing local settings or hooks with the instructor before opening imported work. Resume the project through its workspace launcher and review its destination and audience before saving.
+Keep existing course folders and their private records intact. For a pilot on a machine with an older bwai folder, close its chats and have the owner rename that folder as a backup before creating a fresh, empty bwai.

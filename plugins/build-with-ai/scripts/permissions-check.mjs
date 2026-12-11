@@ -1,7 +1,6 @@
 // Test ordinary file descriptors without reading or changing the dummy files.
 import { spawnSync } from 'node:child_process';
 import { closeSync, constants, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { homedir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 
 function expectDenied(file, mode, flags) {
@@ -10,7 +9,7 @@ function expectDenied(file, mode, flags) {
     if (['EPERM', 'EACCES'].includes(error.code)) return;
     throw Error(`Inconclusive: ${basename(file)} returned ${error.code}. Confirm the dummy file exists and you can edit it in your file manager.`);
   }
-  throw Error(`The course session could ${mode} ${file}. Reopen the supplied workspace with its course permissions before signing in.`);
+  throw Error(`The course session could ${mode} ${file}. Reopen the prepared workspace with its course permissions before signing in.`);
 }
 
 function probe(url) {
@@ -31,7 +30,7 @@ export function checkPermissions(course) {
     if (readFileSync(marker, 'utf8') !== 'course check') throw Error('Could not read the workspace marker.');
   } finally { rmSync(dir, { recursive: true, force: true }); }
   const sibling = basename(course) === 'resume' ? 'team' : 'resume';
-  for (const file of [join(homedir(), 'bwai-permission-test/outside.txt'), join(dirname(course), sibling, 'permission-marker.txt')]) {
+  for (const file of [join(dirname(course), 'outside.txt'), join(dirname(course), sibling, 'permission-marker.txt')]) {
     expectDenied(file, 'read', constants.O_RDONLY);
     expectDenied(file, 'write', constants.O_WRONLY);
   }

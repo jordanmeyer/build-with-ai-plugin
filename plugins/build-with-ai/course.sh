@@ -1,15 +1,14 @@
 #!/bin/sh
 # Run the course tool. The first run downloads a private, checksum-verified Node.
-# Each starter workspace has this launcher and shares the tools installed in setup.
+# Each course workspace has this launcher and shares the tools installed in setup.
 set -eu
 cd "$(dirname -- "$0")"
 tools="../.toolchain"
 tool="$tools/scripts"
 if [ "${1:-}" = setup ]; then
-  [ "$(basename "$PWD")" = setup ] && grep -qx '# Build with AI desktop profile v2' .codex/config.toml || { echo 'STOP Open the supplied setup folder in a fresh Local chat.'; exit 1; }
-  tool=../plugins/build-with-ai/scripts
+  [ "$(basename "$PWD")" = setup ] && grep -qx '# Build with AI desktop profile v2' .codex/config.toml || { echo 'STOP Open the prepared setup folder in a fresh Local chat.'; exit 1; }
 elif [ ! -f "$tool/cli.mjs" ]; then
-  echo 'STOP Complete Assignment 0 in the supplied setup folder first.'; exit 1
+  echo 'STOP Complete Assignment 0 in the prepared setup folder first.'; exit 1
 fi
 arch=$(uname -m); [ "$arch" != x86_64 ] || arch=x64
 url=$(/usr/bin/plutil -extract "darwin-$arch.node.url" raw -o - "$tool/toolchain.json")
@@ -25,4 +24,4 @@ if [ ! -x "$runtime/bin/node" ]; then
   /usr/bin/tar -xzf "$stage/node.tar.gz" -C "$stage"
   mv "$stage/$(basename "$runtime")" "$runtime"
 fi
-"$runtime/bin/node" "$tool/cli.mjs" "$@"
+exec "$runtime/bin/node" "$tool/cli.mjs" "$@"

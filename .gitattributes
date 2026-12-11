@@ -1,0 +1,2 @@
+*.sh text eol=lf
+plugins/build-with-ai/scripts/preview-ports.txt text eol=lf

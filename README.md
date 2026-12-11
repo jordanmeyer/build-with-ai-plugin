@@ -1,10 +1,8 @@
 # Build with AI
 
-For the desktop course, distribute the macOS or Windows starter and use the [desktop course instructions](DESKTOP-COURSE.md). The course project already contains its permissions profile and local marketplace before students run `$setup`.
+In Work, open Plugins and add the GitHub marketplace `jordanmeyer/build-with-ai-plugin` using the Git ref in Assignment 0. Install **Build with AI** by Jordan Meyer once. Open an empty folder named `bwai` directly inside your home folder as a Local project and send `$setup`. Follow its prompt to reopen `bwai/setup` in a fresh chat. The same plugin serves all seven course activities on Mac and Windows.
 
-The [plugin package](plugins/build-with-ai/README.md) includes its seven skills, launchers, pinned tools, and web app starter. Setup installs the tools in the student's course folder on macOS or Windows.
-
-Run `python3 scripts/package_desktop_starters.py /path/to/output` to build both platform ZIPs from the same release. Each contains the course plugin, four workspaces with separate file access, and a start page. The instructor distributes the matching ZIP.
+The [desktop course guide](DESKTOP-COURSE.md) describes the permissions and one-time GitHub sign-in. See the [course skills](plugins/build-with-ai/README.md) for each session.
 
 ## Maintenance
 

@@ -1,6 +1,6 @@
 # Build with AI
 
-Seven skills help you plan, build, review and publish a browser app. Open the workspace named in the assignment in Work Local, check its duke_bwai permission name, then select a skill in your course project.
+Seven skills help you plan, build, review and publish a browser app. Install Build with AI from the jordanmeyer/build-with-ai-plugin marketplace. For Assignment 0, open an empty bwai folder in your home folder and select Setup. It prepares your activity workspaces. For later sessions, open the workspace named in the assignment in Work Local, check its duke_bwai permission name, then select a skill in your course project.
 
 ## The sessions
 

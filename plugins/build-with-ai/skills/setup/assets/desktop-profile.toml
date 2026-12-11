@@ -5,16 +5,20 @@ approval_policy = "never"
 web_search = "disabled"
 allow_login_shell = false
 
+#windows [windows]
+#windows sandbox = "mxc"
+
 [features]
 network_proxy = true
 computer_use = false
 browser_use_external = false
-browser_use = false
+#windows browser_use = false
+#mac browser_use = true
 apps = false
 
 [plugins._default]
 enabled = false
-[plugins."build-with-ai@build-with-ai-course"]
+[plugins."build-with-ai@build-with-ai-plugin"]
 enabled = true
 
 [shell_environment_policy]
@@ -31,12 +35,14 @@ description = "Build with AI course folder"
 [permissions.duke_bwai_WORKSPACE.filesystem]
 ":root" = "deny"
 ":minimal" = "read"
+#mac "/System/Library" = "read"
+#mac "/Library/Developer/CommandLineTools" = "read"
+#mac "/Applications/Xcode.app/Contents/Developer" = "read"
 ":tmpdir" = "write"
-":slash_tmp" = "write"
-"~/.codex/plugins/cache/build-with-ai-course/build-with-ai" = "read"
+#mac ":slash_tmp" = "write"
+#windows "~/AppData/Local/Temp" = "write"
+"~/.codex/plugins/cache/build-with-ai-plugin/build-with-ai" = "read"
 
-"~/bwai/.agents/plugins" = "read"
-"~/bwai/plugins/build-with-ai" = "read"
 "~/bwai/.toolchain" = "TOOL_ACCESS"
 
 [permissions.duke_bwai_WORKSPACE.filesystem."~/bwai/WORKSPACE"]
@@ -62,3 +68,18 @@ allow_local_binding = true
 "api.npmjs.org" = "allow"
 "127.0.0.1" = "allow"
 "localhost" = "allow"
+
+#mac [browser_use]
+#mac allow_history_access = false
+
+#mac [browser_use.default_origin_policy]
+#mac access = "deny"
+#mac uploads = "deny"
+#mac downloads = "deny"
+#mac full_cdp_access = "deny"
+
+#mac [browser_use.origins."http://127.0.0.1:PORT"]
+#mac access = "allow"
+#mac uploads = "deny"
+#mac downloads = "deny"
+#mac full_cdp_access = "deny"

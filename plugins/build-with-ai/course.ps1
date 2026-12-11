@@ -1,5 +1,5 @@
 # Run the course tool. The first run downloads a private, checksum-verified Node.
-# Each starter workspace has this launcher and shares the tools installed in setup.
+# Each course workspace has this launcher and shares the tools installed in setup.
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 $root = $PSScriptRoot
@@ -7,10 +7,9 @@ $tools = Join-Path (Split-Path $root) '.toolchain'
 $tool = Join-Path $tools 'scripts'
 if ($args[0] -eq 'setup') {
     if ((Split-Path $root -Leaf) -ne 'setup' -or (Get-Content -LiteralPath (Join-Path $root '.codex/config.toml') -TotalCount 1) -ne '# Build with AI desktop profile v2') {
-        Write-Output 'STOP Open the supplied setup folder in a fresh Local chat.'
+        Write-Output 'STOP Open the prepared setup folder in a fresh Local chat.'
         exit 1
     }
-    $tool = Join-Path (Split-Path $root) 'plugins/build-with-ai/scripts'
 } elseif (!(Test-Path (Join-Path $tool 'cli.mjs'))) { Write-Output 'STOP Complete Assignment 0 in the setup folder first.'; exit 1 }
 $arch = if ($env:PROCESSOR_ARCHITEW6432) { $env:PROCESSOR_ARCHITEW6432 } else { $env:PROCESSOR_ARCHITECTURE }
 $arch = @{ AMD64 = 'x64'; ARM64 = 'arm64' }[$arch]
