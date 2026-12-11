@@ -14,6 +14,7 @@ type Entry = {
 
 type Resume = {
   portrait?: string;
+  location?: string;
   contacts?: ResumeLink[];
   featuredWork?: ResumeLink;
   sections: { title: string; entries: Entry[] }[];

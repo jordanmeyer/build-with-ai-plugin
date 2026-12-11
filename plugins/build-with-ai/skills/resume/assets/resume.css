@@ -10,7 +10,7 @@
 .resume-section { display: grid; grid-template-columns: minmax(9rem, 1fr) minmax(0, 3fr); gap: 2rem; padding: 1.65rem 0; border-bottom: 1px solid var(--duke-limestone); }
 .resume-section h2 { margin: 0; font-size: clamp(1.25rem, 2.2vw, 1.65rem); }
 .resume-entry + .resume-entry { margin-top: 1.5rem; }
-.resume-entry { scroll-margin-top: 1rem; }
+.resume-entry[id], .resume-entry li[id] { scroll-margin-top: 1rem; }
 .resume-entry p, .resume-entry ul { margin: .4rem 0; }
 .resume-entry ul { padding-inline-start: 1.25rem; }
 .resume-entry li + li { margin-top: .3rem; }

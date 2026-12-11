@@ -14,7 +14,10 @@ export function App() {
         <h1>{site.name}</h1>
         {site.tagline && <p className="lead">{site.tagline}</p>}
         {resume.featuredWork && <p className="resume-feature"><Link link={resume.featuredWork} /></p>}
-        {resume.contacts?.length ? <address>{resume.contacts.map(link => <Link key={link.href} link={link} />)}</address> : null}
+        {resume.location || resume.contacts?.length ? <address>
+          {resume.location && <span>{resume.location}</span>}
+          {resume.contacts?.map(link => <Link key={link.href} link={link} />)}
+        </address> : null}
       </div>
       {resume.portrait && <img className="resume-portrait" src={resume.portrait} alt="" width="112" height="112" />}
     </header>
