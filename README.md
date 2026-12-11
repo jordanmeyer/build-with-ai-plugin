@@ -1,10 +1,10 @@
 # Build with AI
 
-Install the course plugin in ChatGPT Work. Under the message box, choose **Plugins → Connect plugins → Browse all plugins → Add → Add a marketplace**. Enter `jordanmeyer/build-with-ai-plugin` as the source, use `main` if prompted for a Git ref, and leave sparse paths blank. Search for **Build with AI** by Jordan Meyer and click **+**. Return to your course project, type `$setup`, and select the Setup skill.
+For the desktop course, distribute the macOS or Windows starter and use the [desktop course instructions](DESKTOP-COURSE.md). The course project already contains its permissions profile and local marketplace before students run `$setup`.
 
 The [plugin package](plugins/build-with-ai/README.md) includes its seven skills, launchers, pinned tools, and web app starter. Setup installs the tools in the student's course folder on macOS or Windows.
 
-Private coursework requires the 1.4.0 or newer course helper. Older helpers always create public repositories. After updating the plugin, ask the agent to run the installed plugin’s `course.sh setup` or `course.ps1 setup` from the existing course folder. This refreshes the helper and starter for future projects. Check that the course launcher lists the access command before starting. Setup, résumé and team projects each have an independent visibility choice.
+Run `python3 scripts/package_desktop_starters.py /path/to/output` to build both platform ZIPs from the same release. Each contains the course plugin, four workspaces with separate file access, and a start page. The instructor distributes the matching ZIP.
 
 ## Maintenance
 

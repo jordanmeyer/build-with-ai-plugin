@@ -4,6 +4,7 @@ python3 scripts/rehearse.py --toolchain "<course folder>/.toolchain" copies an a
 """
 import argparse, json, re, shutil, subprocess, tempfile, zipfile
 from pathlib import Path
+from package_desktop_starters import package
 from contextlib import contextmanager
 from urllib.parse import urljoin, urlsplit
 from urllib.request import urlopen
@@ -23,7 +24,7 @@ home.mkdir()
 def course(folder, user, *words, cwd=None, stdin=None, stops=None, extra=None):
     """Run one course command as user; stops= expects a STOP containing that text."""
     env = {'HOME': str(home), 'PATH': '/usr/bin:/bin', 'COURSE_OFFLINE': '1', 'COURSE_GITHUB': str(github), 'COURSE_USER': user, **(extra or {})}
-    launcher = PLUGIN / 'course.sh' if words[0] == 'setup' else folder / 'course.sh'
+    launcher = folder / 'course.sh'
     result = subprocess.run(['sh', str(launcher), *words], cwd=cwd or folder, env=env, input=stdin, capture_output=True, text=True)
     out = result.stdout + result.stderr
     if (result.returncode != 0) != bool(stops) or stops and not re.search(f'^STOP .*{re.escape(stops)}', out, re.M):
@@ -56,25 +57,31 @@ def session(folder, user, project, message):
     return approval
 
 
-alice, bob = tmp / 'alice/Build with AI', tmp / 'bob/Build with AI'
-alice.mkdir(parents=True)
-if args.toolchain:
-    cache = alice / '.toolchain'
-    cache.mkdir()
-    for entry in args.toolchain.iterdir():
-        if entry.is_dir() and entry.name.startswith(('node-v', 'gh_', 'chrome-headless-shell-', 'npm-cache')):
-            shutil.copytree(entry, cache / entry.name, symlinks=True)
-course(alice, 'alice', 'setup', extra={'TMPDIR': str(tmp / 'missing')}, stops='temporary folder')
-print('ok setup stops when the temporary folder is missing')
-course(alice, 'alice', 'setup')
-bob.mkdir(parents=True)
-(bob / '.toolchain').symlink_to(alice / '.toolchain')
-shutil.copy2(alice / 'course.sh', bob)
+starter = package(tmp, windows=False)
+for user in ('alice', 'bob'):
+    root = tmp / user / 'bwai'
+    with zipfile.ZipFile(starter) as archive:
+        archive.extractall(root.parent)
+    if args.toolchain:
+        cache = root / '.toolchain'
+        cache.mkdir()
+        for entry in args.toolchain.iterdir():
+            if entry.is_dir() and entry.name.startswith(('node-v', 'gh_', 'chrome-headless-shell-')):
+                shutil.copytree(entry, cache / entry.name, symlinks=True)
+        for workspace in ('setup', 'resume', 'team', 'planning'):
+            shutil.copytree(args.toolchain / 'npm-cache', root / workspace / '.npm-cache', symlinks=True)
+    if user == 'alice':
+        course(root / 'setup', user, 'setup', extra={'TMPDIR': str(tmp / 'missing')}, stops='temporary folder')
+    course(root / 'setup', user, 'setup')
+alice_root, bob_root = (tmp / user / 'bwai' for user in ('alice', 'bob'))
+alice, bob = alice_root / 'team', bob_root / 'team'
 
 rp = alice / 'rp'
 course(alice, 'alice', 'new', 'rp', '--visibility', 'public')
+assert (alice / '.codex/config.toml').is_file()
+assert not subprocess.check_output(['git', 'ls-files', '--', '.codex'], cwd=rp)
 course(alice, 'alice', 'check', 'rp')
-print('ok new and check pass')
+print('ok new, local project profile and check pass')
 
 (rp / 'tests/wrong.test.ts').write_text("import test from 'node:test';\nimport assert from 'node:assert/strict';\ntest('wrong', () => assert.equal(1 + 1, 3));\n")
 course(alice, 'alice', 'check', 'rp', stops='1 test failed')
@@ -179,22 +186,24 @@ assert head(team) == tip
 print('ok hidden journal history is disclosed and a changed remote cannot be overwritten')
 
 # A private choice must survive setup, retries, cloning, and delivery, even when a remote changes.
+alice = alice_root / 'setup'
 course(alice, 'alice', 'new', 'setup-check', stops='choose --visibility')
 course(alice, 'alice', 'new', 'setup-check', '--visibility', 'private')
 session(alice, 'alice', 'setup-check', 'Private setup check')
+alice = alice_root / 'resume'
 course(alice, 'alice', 'new', 'resume-private', '--visibility', 'private')
 private_resume = alice / 'resume-private'
 course(alice, 'alice', 'new', 'resume', '--visibility', 'public')
 for path in (PLUGIN / 'skills/resume/assets').iterdir():
     for name in ('resume', 'resume-private'):
         assert (alice / name / 'app' / path.name).read_bytes() == path.read_bytes()
-assert not (alice / 'setup-check/app/resume.ts').exists()
+assert not (alice_root / 'setup/setup-check/app/resume.ts').exists()
 
 assert not (private_resume / '.github/workflows/pages.yml').exists()
 @contextmanager
 def resume_preview():
-    node = next((alice / '.toolchain').glob('node-*/bin/node'))
-    with subprocess.Popen([node, alice / '.toolchain/scripts/cli.mjs', 'preview', 'resume-private'], cwd=alice,
+    node = next((alice_root / '.toolchain').glob('node-*/bin/node'))
+    with subprocess.Popen([node, alice_root / '.toolchain/scripts/cli.mjs', 'preview', 'resume-private'], cwd=alice,
                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) as process:
         try:
             output = []
@@ -227,6 +236,8 @@ print('ok both review links retain their checked build and assets after revision
 
 course(alice, 'alice', 'journal', 'resume-private', '--skill', 'resume', stdin=JOURNAL)
 approval, report = review(alice, 'alice', 'resume-private', 'Save private résumé')
+assert 'GitHub account: alice' in report
+publish(alice, 'bob', 'resume-private', approval, stops='account changed')
 assert 'main, private' in report and 'access: alice' in report
 destination = github / 'alice/resume-private.git'
 subprocess.run(['git', 'init', '-q', '--bare', '-b', 'main', destination], check=True)
@@ -255,11 +266,14 @@ answers = ['  exact spelling  ', 'line one\nline two', 'I scrolled to the link.'
 course(alice, 'alice', 'packet', 'resume-private')
 with zipfile.ZipFile(private_records / 'resume-submission.zip') as packet:
     assert set(packet.namelist()) == {'submission.md', 'questionnaire.md', 'decision-log.md', 'transcript.md', 'desktop.png', 'mobile.png'}
+    for record in ('submission.md', 'transcript.md'):
+        assert packet.read(record) == (private_records / record).read_bytes()
     for answer in answers:
         assert answer in packet.read('questionnaire.md').decode()
     for view in ['desktop', 'mobile']:
         assert packet.read(view + '.png') == subprocess.check_output(['git', '-C', str(destination), 'show', 'main:process/screenshots/' + view + '.png'])
 assert not subprocess.check_output(['git', '-C', str(destination), 'ls-tree', '-r', '--name-only', 'main', 'process/journal', 'private'])
+alice = alice_root / 'team'
 course(alice, 'alice', 'new', 'forecast', '--visibility', 'private')
 session(alice, 'alice', 'forecast', 'Team plan')
 course(bob, 'bob', 'clone', 'alice/forecast', '--as', 'forecast-prototype', '--own')

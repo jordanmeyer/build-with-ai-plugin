@@ -2,11 +2,10 @@
 // Every command prints lines beginning OK or STOP, and exits non-zero after STOP.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { accessSync, constants, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statfsSync, writeFileSync } from 'node:fs';
+import { accessSync, constants, cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, statfsSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, relative, sep } from 'node:path';
-import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { course, env, installed, offline, pins, toolchain, unpacked } from './env.mjs';
 import * as github from './github.mjs';
@@ -33,9 +32,24 @@ const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
 const has = (dir, ref) => !run('git', ['rev-parse', '--verify', '-q', ref], { cwd: dir }).status;
 const hasRemote = (dir, remote) => !run('git', ['remote', 'get-url', remote], { cwd: dir }).status;
 
+function checkCourseTree(git, dir, ref) {
+  if (git(dir, 'ls-tree', '--name-only', ref).split('\n').some(name => name.toLowerCase() === '.codex'))
+    throw Error('this repository tracks .codex settings; leave the copy closed and ask the instructor to review them');
+}
+
+function projectFolder(course, name) {
+  if (!/^[a-z0-9][a-z0-9-]*$/.test(name ?? ''))
+    throw Error('choose a project folder inside the assignment workspace');
+  const dir = join(course, name);
+  const entry = lstatSync(dir, { throwIfNoEntry: false });
+  if (entry && (!entry.isDirectory() || relative(realpathSync(course), realpathSync(dir)) !== name))
+    throw Error('choose a real course project directory, without a link or junction');
+  return dir;
+}
+
 function project() {
   if (!/^[a-z0-9][a-z0-9-]*$/.test(target ?? '')) stop('name the project in lowercase letters, digits and hyphens');
-  return join(course, target);
+  return projectFolder(course, target);
 }
 function existing() {
   const dir = project();
@@ -68,9 +82,14 @@ function combine(dir) {
 async function download(kind) {
   if (existsSync(installed(kind))) return;
   const { url, sha256 } = pins[kind];
-  const response = await fetch(url).catch(() => undefined);
-  if (!response?.ok) stop(`could not download ${basename(url)}: check the internet connection (some guest Wi-Fi blocks downloads) and run setup again`);
-  const bytes = Buffer.from(await response.arrayBuffer());
+  const local = join(course, 'downloads', basename(url));
+  let bytes;
+  if (existsSync(local)) bytes = readFileSync(local);
+  else {
+    const response = await fetch(url).catch(() => undefined);
+    if (!response?.ok) stop(`could not download ${basename(url)}. In your own browser open ${url}, put the original ZIP in the setup workspace’s downloads folder and rerun setup. Setup checks its release checksum.`);
+    bytes = Buffer.from(await response.arrayBuffer());
+  }
   if (createHash('sha256').update(bytes).digest('hex') !== sha256) stop(`${basename(url)} did not match its checksum; nothing was installed`);
   const stage = join(toolchain, `download-${kind}`);
   rmSync(stage, { recursive: true, force: true });
@@ -96,13 +115,10 @@ function preflight() {
 async function setup() {
   preflight();
   // On a Mac, git is a stub until Apple's developer tools are installed, and running it reopens Apple's dialog.
-  if (!windows && run('xcode-select', ['-p']).status) {
-    run('xcode-select', ['--install']);
-    console.log('Waiting for Apple\'s developer tools: click Install in the dialog that just opened.');
-    while (run('xcode-select', ['-p']).status) await sleep(15000);
-  }
+  if (!windows && run('xcode-select', ['-p']).status)
+    stop('Apple command-line developer tools are needed. Use the course support instructions before continuing.');
   const version = run('git', ['--version']);
-  if (version.status !== 0) stop(windows ? 'Git is missing: install Git for Windows from https://git-scm.com/download/win, then run setup again' : 'Git did not start: restart the Mac and run setup again');
+  if (version.status !== 0) stop(windows ? 'Git is missing: install Git for Windows from https://git-scm.com/download/win, then run setup again' : 'Git did not start in the setup workspace. Send this result to your instructor.', version.stderr || version.error?.message);
   ok(`${version.stdout.trim().replace('git version', 'git')} found`);
   ok(`Node ${process.versions.node} ready`);
   if (here !== join(toolchain, 'scripts')) {
@@ -111,13 +127,12 @@ async function setup() {
       rmSync(destination, { recursive: true, force: true });
       cpSync(join(here, '..', name), destination, { recursive: true, filter: path => basename(path) !== 'node_modules' });
     }
-    for (const name of ['course.sh', 'course.ps1']) cpSync(join(here, '..', name), join(course, name));
   }
   await download('gh');
   ok('GitHub tool ready');
   await download('browser');
   npm(join(toolchain, 'scripts'), ['ci', '--prefer-offline'], 'could not install the browser library');
-  ok('browser for checks ready');
+  ok('browser tools installed');
 }
 
 function visibility(value) {
@@ -145,8 +160,8 @@ async function create() {
   cpSync(join(here, '../assets/starter'), dir, { recursive: true, filter: p => mode === 'public' || basename(p) !== '.github' });
   if (resumeProject) cpSync(join(here, '../skills/resume/assets'), join(dir, 'app'), { recursive: true });
   writeFileSync(join(dir, '.course-visibility'), mode + '\n');
-  npm(dir, ['ci', '--prefer-offline'], 'could not install the project libraries');
   git(dir, 'init', '-q', '-b', 'main');
+  npm(dir, ['ci', '--prefer-offline'], 'could not install the project libraries');
   identify(dir);
   git(dir, 'config', '--local', 'course.visibility', mode);
   git(dir, 'add', '--', '.course-visibility', ...readdirSync(join(here, '../assets/starter')).filter(p => existsSync(join(dir, p))));
@@ -156,17 +171,19 @@ async function create() {
 
 async function clone() {
   const folder = flag('--as') ?? basename(target ?? '').replace(/\.git$/, '');
-  const dir = join(course, folder);
+  const dir = projectFolder(course, folder);
   if (!folder) stop('name the repository to copy, as owner/name');
   const own = rest.includes('--own'), source = github.accept(target);
   const sourceInfo = github.inspect(source);
   if (!sourceInfo) stop('source repository is missing or inaccessible: accept the invitation and check the address');
   const mode = visibility(sourceInfo.visibility);
   if (existsSync(dir)) {
+    checkCourseTree(git, dir, 'HEAD');
     if (projectVisibility(dir) !== mode) stop('source and local project visibility differ; use a separate checkout');
     // The plan's author joining or adopting a prototype built from that plan: move the plan's folder forward to it.
-    if (run('git', ['fetch', '-q', source, 'main'], { cwd: dir }).status || run('git', ['merge', '-q', '--ff-only', 'FETCH_HEAD'], { cwd: dir }).status)
-      stop(`${folder} already exists`);
+    if (run('git', ['fetch', '-q', source, 'main'], { cwd: dir }).status) stop('could not fetch the course project');
+    checkCourseTree(git, dir, 'FETCH_HEAD');
+    if (run('git', ['merge', '-q', '--ff-only', 'FETCH_HEAD'], { cwd: dir }).status) stop(`${folder} already exists`);
     if (own) { if (!hasRemote(dir, 'template')) git(dir, 'remote', 'add', 'template', source); }
     else if (run('git', ['remote', 'get-url', 'origin'], { cwd: dir }).stdout.trim() !== source) {
       if (hasRemote(dir, 'origin')) git(dir, 'remote', 'rename', 'origin', 'mine');  // publish --mine still reaches the plan's repository
@@ -174,7 +191,16 @@ async function clone() {
     }
     git(dir, 'fetch', '-q', own ? 'template' : 'origin');
   } else {
-    git(course, 'clone', '-q', source, dir);
+    // Inspect the remote settings before a student can open or trust the new folder.
+    const stage = mkdtempSync(join(course, '.course-clone-')), checkout = join(stage, 'checkout');
+    try {
+      const cloned = run('git', ['clone', '-q', '--no-checkout', source, checkout]);
+      if (cloned.status) throw Error('could not clone the course project: ' + cloned.stderr.trim());
+      checkCourseTree(git, checkout, 'HEAD');
+      const restored = run('git', ['checkout', '-q', 'HEAD', '--', '.'], { cwd: checkout });
+      if (restored.status) throw Error('could not check out the approved course tree');
+      renameSync(checkout, dir);
+    } finally { rmSync(stage, { recursive: true, force: true }); }
     identify(dir);
     if (own) git(dir, 'remote', 'rename', 'origin', 'template');
   }
@@ -205,6 +231,7 @@ async function invite() {
 
 async function start() {
   const dir = existing();
+  checkCourseTree(git, dir, 'HEAD');
   if (flag('--visibility')) {
     const mode = visibility(flag('--visibility'));
     for (const remote of git(dir, 'remote').split('\n').filter(Boolean)) checkAccess(git(dir, 'remote', 'get-url', remote), mode);
@@ -217,6 +244,7 @@ async function start() {
   const unsaved = git(dir, 'status', '--porcelain');
   if (hasRemote(dir, 'origin')) {
     git(dir, 'fetch', '-q', 'origin');
+    if (has(dir, 'origin/main')) checkCourseTree(git, dir, 'origin/main');
     if (!unsaved) combine(dir);
     ok(unsaved ? 'unsaved changes kept; bring in teammates\' work before the publication review' : 'teammates\' published work is included');
   }
@@ -393,9 +421,13 @@ function review() {
   if (mode === 'private' && has(dir, commit + ':.github/workflows/pages.yml')) stop('remove the Pages workflow from the private project before sharing');
   const proposed = run('git', ['show', commit + ':.course-visibility'], { cwd: dir }).stdout.trim();
   if ((proposed || has(dir, 'HEAD:.course-visibility')) && proposed !== mode) stop('the staged visibility differs from the project');
+  const account = github.identity().login;
+  console.log('GitHub account: ' + account);
   const remotes = (rest.includes('--mine') ? ['origin', 'mine'] : ['origin']).map(name => destination(dir, name, mode));
   for (const { url, base, access } of remotes) {
-    if (base && !has(dir, base)) git(dir, 'fetch', '--no-tags', url, 'refs/heads/main');
+    if (base && !has(dir, base + '^{commit}')) git(dir, 'fetch', '--no-tags', url, 'refs/heads/main');
+    if (git(dir, 'log', '-1', '--format=%H', commit, ...(base ? ['^' + base] : []), '--', ':(icase).codex'))
+      stop('outgoing history includes local ChatGPT settings; review the commits before sharing');
     if (base && run('git', ['merge-base', '--is-ancestor', base, commit], { cwd: dir }).status)
       stop('destination contains different work: synchronize and check before reviewing again');
     const journalMark = join(dir, '.git/course-private-journal');
@@ -406,7 +438,7 @@ function review() {
     if (access.pending) console.log('Pending invitations: ' + access.pending);
     showChanges(dir, commit, base);
   }
-  const record = JSON.stringify({ head, tree, commit, mode, remotes });
+  const record = JSON.stringify({ account, head, tree, commit, mode, remotes });
   const approval = createHash('sha256').update(record).digest('hex');
   writeFileSync(join(dir, '.git/course-review-' + approval), record);
   ok('review ID ' + approval);
@@ -419,7 +451,9 @@ async function publish() {
   if (!existsSync(file)) stop('review this version again');
   const record = readFileSync(file, 'utf8');
   if (createHash('sha256').update(record).digest('hex') !== approval) stop('the review changed: review again');
-  const { commit, tree, head, mode, remotes } = JSON.parse(record);
+  const { account, commit, tree, head, mode, remotes } = JSON.parse(record);
+  if (account !== github.identity().login) stop('GitHub account changed: review again');
+  checkCourseTree(git, dir, commit);
   if (mode !== projectVisibility(dir)) stop('visibility changed: review again');
   requireStaged(dir);
   const current = git(dir, 'rev-parse', 'HEAD');
@@ -450,17 +484,24 @@ async function packet() {
   const head = git(dir, 'rev-parse', 'HEAD');
   if (remote.base !== head) stop('use the accepted version saved on GitHub');
   const screenshots = mode === 'private' ? ['desktop', 'mobile'].map(view => {
-    const blob = spawnSync('git', ['show', head + ':process/screenshots/' + view + '.png'], { cwd: dir, maxBuffer: 1 << 26 });
+    const blob = spawnSync('git', ['show', head + ':process/screenshots/' + view + '.png'], { cwd: dir, env, maxBuffer: 1 << 26 });
     if (blob.status !== 0) stop('the submitted commit is missing its screenshots');
     return [view + '.png', blob.stdout];
   }) : [];
   ok('submission ZIP: ' + (await import('./packet.mjs')).createPacket(course, target, screenshots, `https://github.com/${github.repoName(remote.url)}/commit/${head}`));
 }
 
-async function signin() { ok(await github.signin()); }
+async function signin() {
+  if (basename(course) !== 'setup') stop('open the setup workspace for GitHub sign-in');
+  await permissionsCheck();
+  await (await import('./check.mjs')).verifyPreviewRuntime();
+  ok('course preview and screenshot ready');
+  ok(await github.signin());
+}
 async function signout() { github.signout(); ok('signed out of GitHub'); }
 
-const commands = { setup, signin, signout, new: create, clone, access, invite, start, dev, add, undo, 'plan-check': planCheck, check, preview: check, journal, review, publish, packet };
+const permissionsCheck = async () => (await import('./permissions-check.mjs')).checkPermissions(course);
+const commands = { setup, 'permissions-check': permissionsCheck, signin, signout, new: create, clone, access, invite, start, dev, add, undo, 'plan-check': planCheck, check, preview: check, journal, review, publish, packet };
 if (!Object.hasOwn(commands, command ?? '')) stop(`choose a command: ${Object.keys(commands).join(', ')}`);
 try { await commands[command](); }
 catch (error) { stop(error.message); }

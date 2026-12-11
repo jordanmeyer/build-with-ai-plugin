@@ -14,6 +14,26 @@ export function phonePreview(src) {
   return `<!doctype html><title>Phone-width preview</title><style>body{margin:0;background:#eee}iframe{display:block;width:min(390px,100%);height:min(844px,100vh);margin:auto;border:0;background:white}</style><iframe title="Interactive phone-width preview" src="${src}"></iframe>`;
 }
 
+export async function verifyPreviewRuntime() {
+  const server = createServer((_request, response) => response.end('Course preview check'));
+  let browser;
+  try {
+    server.listen(0, '127.0.0.1');
+    await new Promise((resolve, reject) => server.once('listening', resolve).once('error', reject));
+    browser = await chromium.launch({ executablePath: installed('browser') });
+    const page = await browser.newPage();
+    await page.goto(`http://127.0.0.1:${server.address().port}/`);
+    if (await page.locator('body').innerText() !== 'Course preview check') throw Error('Unexpected preview content');
+    await page.screenshot();
+  } catch (error) {
+    const diagnostic = error.message.split('\n').find(line => /FATAL|reason:|listen E[A-Z]+/.test(line)) ?? error.message.split('\n')[0];
+    throw Error('The course preview could not render under the selected permissions. Keep those permissions and send this message to the instructor. ' + diagnostic);
+  } finally {
+    await browser?.close();
+    server.close();
+  }
+}
+
 export async function pages(dir, keepPreview) {
   const dist = join(dir, 'dist');
   const base = `/${randomUUID()}/`;

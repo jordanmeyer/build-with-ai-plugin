@@ -1,9 +1,9 @@
 // Every call to GitHub goes through here. COURSE_OFFLINE=1 skips them all, for testing against a local stand-in.
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join, relative } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { env, installed, offline, toolchain } from './env.mjs';
+import { env, installed, offline } from './env.mjs';
 
 const call = (args, cwd) => spawnSync(installed('gh'), args, { cwd, env, encoding: 'utf8' });
 function gh(...args) {
@@ -11,40 +11,36 @@ function gh(...args) {
   if (result.status !== 0) throw Error(/auth login/.test(result.stderr ?? '') ? 'not signed in to GitHub: run signin' : `GitHub said: ${(result.stderr || String(result.error)).trim()}`);
   return result.stdout.trim();
 }
-const identityFile = join(toolchain, 'identity.json');
+let sessionIdentity;
 // Offline, a folder of bare repositories named <owner>/<name>.git (COURSE_GITHUB) can stand in for GitHub.
 const standIn = full => join(process.env.COURSE_GITHUB, `${full}.git`);
-const repository = (dir, remote) => spawnSync('git', ['remote', 'get-url', remote], { cwd: dir, encoding: 'utf8' }).stdout.match(/github\.com[/:](.+?)(\.git)?\s*$/)?.[1];
+const repository = (dir, remote) => spawnSync('git', ['remote', 'get-url', remote], { cwd: dir, env, encoding: 'utf8' }).stdout.match(/github\.com[/:](.+?)(\.git)?\s*$/)?.[1];
 
-// Start GitHub's one-time-code sign-in in the background and print the code; the student enters it and clicks Authorize.
+// Keep the device flow alive while the student authorizes in a browser they control.
 export async function signin() {
   if (offline) return 'offline: not signed in';
   if (!call(['auth', 'status']).status) return `signed in to GitHub as ${identity().login}`;
-  const log = join(toolchain, 'signin.log');
-  writeFileSync(log, '');
-  spawn(installed('gh'), ['auth', 'login', '--web', '--hostname', 'github.com', '--git-protocol', 'https', '--scopes', 'workflow'],
-    { env: { ...env, GH_BROWSER: 'none' }, detached: true, stdio: ['ignore', openSync(log, 'a'), openSync(log, 'a')] }).unref();
-  for (let i = 0; i < 30; i++) {
-    await sleep(500);
-    const code = readFileSync(log, 'utf8').match(/code\W+([A-Z0-9]{4}-[A-Z0-9]{4})/)?.[1];
-    if (code) return `open https://github.com/login/device and enter the code ${code}; run signin again after clicking Authorize`;
-  }
-  throw Error(`GitHub sign-in did not start: ${readFileSync(log, 'utf8').trim()}`);
+  const child = spawn(installed('gh'), ['auth', 'login', '--web', '--hostname', 'github.com', '--git-protocol', 'https', '--scopes', 'workflow'],
+    { env: { ...env, GH_BROWSER: 'none' }, stdio: ['ignore', 'inherit', 'inherit'] });
+  await new Promise((resolve, reject) => {
+    child.once('error', reject);
+    child.once('close', code => code === 0 ? resolve() : reject(Error('GitHub device authorization did not finish')));
+  });
+  return `signed in to GitHub as ${identity().login}`;
 }
 
 export function signout() {
   if (!offline) call(['auth', 'logout', '--hostname', 'github.com']);
-  rmSync(identityFile, { force: true });
 }
 
 // The commit name and GitHub's private address, so a student's email never appears in public history.
 export function identity() {
   if (offline) { const login = process.env.COURSE_USER || 'student'; return { login, name: login, email: `${login}@users.noreply.github.com` }; }
-  if (!existsSync(identityFile)) {
+  if (!sessionIdentity) {
     const [login, id, name] = gh('api', 'user', '--jq', '.login, .id, (.name // "")').split('\n');
-    writeFileSync(identityFile, JSON.stringify({ login, name: name || login, email: `${id}+${login}@users.noreply.github.com` }));
+    sessionIdentity = { login, name: name || login, email: `${id}+${login}@users.noreply.github.com` };
   }
-  return JSON.parse(readFileSync(identityFile, 'utf8'));
+  return sessionIdentity;
 }
 
 // Accept a pending invitation to a teammate's repository and return its address.
@@ -125,7 +121,7 @@ export function address(dir) {
   return full ? call(['api', `repos/${full}/pages`, '--jq', '.html_url']).stdout.trim() || undefined : undefined;
 }
 
-// Wait for the publishing workflow, then for the live page to carry this commit.
+// Wait for the publishing workflow, then verify the Pages deployment for the reviewed commit.
 // If Pages is still off, the push's run has failed: turn Pages on and follow a dispatched run instead.
 // A run that failed before (publish run again) is rerun; a cancelled one was replaced by a teammate's newer run.
 export async function live(dir, remote, commit) {
@@ -137,7 +133,7 @@ export async function live(dir, remote, commit) {
   let run, conclusion;
   for (let i = 0; i < 60 && !run; i++) {
     await sleep(5000);
-    [run, conclusion] = gh('run', 'list', '-R', full, '--commit', commit, '--event', off ? 'workflow_dispatch' : 'push', '--json', 'databaseId,createdAt,conclusion',
+    [run, conclusion] = gh('run', 'list', '-R', full, '--workflow', 'pages.yml', '--commit', commit, '--event', off ? 'workflow_dispatch' : 'push', '--json', 'databaseId,createdAt,conclusion',
       '--jq', 'max_by(.createdAt) // empty | "\\(.databaseId) \\(.conclusion)"').split(' ');
   }
   if (!run) throw Error(`the publishing workflow did not start: see https://github.com/${full}/actions`);
@@ -145,9 +141,11 @@ export async function live(dir, remote, commit) {
   if (call(['run', 'watch', run, '-R', full, '--exit-status']).status)
     throw Error(`the publishing workflow failed: https://github.com/${full}/actions/runs/${run}\n${call(['run', 'view', run, '-R', full, '--log-failed']).stdout.split('\n').slice(-30).join('\n')}`);
   const url = gh('api', `repos/${full}/pages`, '--jq', '.html_url');
-  for (let i = 0; i < 60; i++) {
-    if ((await fetch(url, { cache: 'no-store' }).then(r => r.text(), () => '')).includes(`<meta name="build" content="${commit}">`)) return url;
-    await sleep(5000);
-  }
-  throw Error(`${url} still shows an older version after five minutes`);
+  const deployments = JSON.parse(gh('api', `repos/${full}/deployments?environment=github-pages&per_page=1`));
+  const latest = deployments[0];
+  if (latest?.sha !== commit || latest.environment !== 'github-pages')
+    throw Error('GitHub Pages reports a different deployment. Check the Actions run and reviewed commit.');
+  const statuses = JSON.parse(gh('api', `repos/${full}/deployments/${latest.id}/statuses?per_page=1`));
+  if (statuses[0]?.state !== 'success') throw Error('GitHub has not confirmed this Pages deployment. Retry the approved save.');
+  return url;
 }

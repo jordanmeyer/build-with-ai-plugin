@@ -1,6 +1,6 @@
 # Build with AI
 
-Seven skills help you plan, build, review and publish a browser app. Select a skill in your course project to begin.
+Seven skills help you plan, build, review and publish a browser app. Open the workspace named in the assignment in Work Local, check its duke_bwai permission name, then select a skill in your course project.
 
 ## The sessions
 
@@ -16,4 +16,4 @@ Seven skills help you plan, build, review and publish a browser app. Select a sk
 
 ## Remove the course tools
 
-From the course folder, ask your agent to run `bash course.sh signout` on macOS or `powershell -NoProfile -File .\course.ps1 signout` on Windows. You can then delete the course folder. Published projects stay on GitHub until you delete them there. Git and Apple's developer tools remain installed.
+From the setup workspace, ask your agent to run `bash course.sh signout` on macOS or `powershell -NoProfile -File .\course.ps1 signout` on Windows. You can then delete the course folder. Published projects stay on GitHub until you delete them there. Git and Apple's developer tools remain installed.

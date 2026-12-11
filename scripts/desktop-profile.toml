@@ -1,0 +1,64 @@
+# Build with AI desktop profile v2
+# This file belongs to a trusted local course project. Open a new local chat after changes.
+default_permissions = "duke_bwai_WORKSPACE"
+approval_policy = "never"
+web_search = "disabled"
+allow_login_shell = false
+
+[features]
+network_proxy = true
+computer_use = false
+browser_use_external = false
+browser_use = false
+apps = false
+
+[plugins._default]
+enabled = false
+[plugins."build-with-ai@build-with-ai-course"]
+enabled = true
+
+[shell_environment_policy]
+inherit = "core"
+exclude = ["GH_TOKEN", "GITHUB_TOKEN", "SSH_AUTH_SOCK", "SSH_AGENT_PID", "NPM_TOKEN", "NODE_AUTH_TOKEN"]
+
+[shell_environment_policy.set]
+NODE_USE_ENV_PROXY = "1"
+GIT_CONFIG_GLOBAL = "/dev/null"
+
+[permissions.duke_bwai_WORKSPACE]
+description = "Build with AI course folder"
+
+[permissions.duke_bwai_WORKSPACE.filesystem]
+":root" = "deny"
+":minimal" = "read"
+":tmpdir" = "write"
+":slash_tmp" = "write"
+"~/.codex/plugins/cache/build-with-ai-course/build-with-ai" = "read"
+
+"~/bwai/.agents/plugins" = "read"
+"~/bwai/plugins/build-with-ai" = "read"
+"~/bwai/.toolchain" = "TOOL_ACCESS"
+
+[permissions.duke_bwai_WORKSPACE.filesystem."~/bwai/WORKSPACE"]
+"." = "write"
+".codex" = "read"
+"course.sh" = "read"
+"course.ps1" = "read"
+"permission-marker.txt" = "read"
+".git" = "deny"
+
+# Local previews use loopback. Students open public sites in their own browser.
+[permissions.duke_bwai_WORKSPACE.network]
+enabled = true
+allow_local_binding = true
+
+[permissions.duke_bwai_WORKSPACE.network.domains]
+"github.com" = "allow"
+"api.github.com" = "allow"
+"release-assets.githubusercontent.com" = "allow"
+"nodejs.org" = "allow"
+"cdn.playwright.dev" = "allow"
+"registry.npmjs.org" = "allow"
+"api.npmjs.org" = "allow"
+"127.0.0.1" = "allow"
+"localhost" = "allow"
