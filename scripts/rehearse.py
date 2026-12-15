@@ -49,9 +49,9 @@ def publish(folder, user, project, approval, **kwargs):
     return course(folder, user, 'publish', project, '--approved', approval, **kwargs)
 
 
-def session(folder, user, project, message):
+def session(folder, user, project, message, skill='iterate'):
     course(folder, user, 'check', project)
-    course(folder, user, 'journal', project, '--skill', 'iterate', stdin=JOURNAL)
+    course(folder, user, 'journal', project, '--skill', skill, stdin=JOURNAL)
     approval, _ = review(folder, user, project, message)
     publish(folder, user, project, approval)
     return approval
@@ -137,13 +137,23 @@ print('ok first push reviews starter history and exact journal; a private attach
 course(alice, 'alice', 'start', 'rp', cwd=rp)
 print('ok the course folder launcher runs from inside a project')
 
-questions = re.findall(r"^  '(.+)',$", re.search(r'const questions = \[\n(.+?)\n\];', (PLUGIN / 'scripts/cli.mjs').read_text(), re.S)[1], re.M)
-plan = ''.join(f'## {q}\n\nAn answer.\n\n' for q in questions) + '## Technical notes\n\n{notes}Approved by Alice on 2026-11-12\n'
-(rp / 'process/plan.md').write_text(plan.format(notes=''))
-course(alice, 'alice', 'plan-check', 'rp', stops='Technical notes')
-(rp / 'process/plan.md').write_text(plan.format(notes='One screen.\n\n'))
+signed = (ROOT / 'scripts/fixtures/plan.md').read_text(encoding='utf-8')
+spec = rp / 'process/plan.md'
+spec.write_text(signed.split('Approved by')[0])
+course(alice, 'alice', 'plan-check', 'rp', stops='Approved by')
+spec.write_text(signed[signed.index('## Purpose'):])
+course(alice, 'alice', 'plan-check', 'rp', stops='class summary')
+spec.write_text(re.sub(r'## What happens.*?## How', '## What happens\n\n## How', signed, flags=re.S))
+course(alice, 'alice', 'plan-check', 'rp', stops='empty section: What happens')
+spec.write_text(signed.replace('## What happens', '## How would you calculate that?'))
+course(alice, 'alice', 'plan-check', 'rp', stops='What happens')
+spec.write_text(signed.replace('Approved by', '## Technical notes\n\nUse a chart.\n\nApproved by'))
+course(alice, 'alice', 'plan-check', 'rp', stops='end with Decisions and approval')
+spec.write_text(signed)
 course(alice, 'alice', 'plan-check', 'rp')
-print('ok plan-check needs technical notes')
+stage(rp, 'process/plan.md')
+session(alice, 'alice', 'rp', 'Signed functional plan', 'plan')
+print('ok plan-check enforces the plan structure and approval line')
 
 # Bob adopts Alice's plan as his own repository; Alice, the plan's author, then joins it from her plan's folder.
 course(bob, 'bob', 'clone', 'alice/rp', '--own')
@@ -152,7 +162,7 @@ stage(bob / 'rp', 'process/notes.md')
 session(bob, 'bob', 'rp', "Bob's prototype")
 course(alice, 'alice', 'clone', 'bob/rp')
 (rp / 'process/notes.md').write_text('Bob was here.\nAlice too.\n')
-stage(rp, 'process/notes.md', 'process/plan.md')
+stage(rp, 'process/notes.md')
 session(alice, 'alice', 'rp', 'Alice joins')
 assert head(github / 'bob/rp.git') == head(rp, 'HEAD'), 'publish must push to the team repository'
 approval, _ = review(alice, 'alice', 'rp', 'Alice joins', '--mine')
@@ -276,19 +286,64 @@ with zipfile.ZipFile(private_records / 'resume-submission.zip') as packet:
     for view in ['desktop', 'mobile']:
         assert packet.read(view + '.png') == subprocess.check_output(['git', '-C', str(destination), 'show', 'main:process/screenshots/' + view + '.png'])
 assert not subprocess.check_output(['git', '-C', str(destination), 'ls-tree', '-r', '--name-only', 'main', 'process/journal', 'private'])
-alice = alice_root / 'team'
-course(alice, 'alice', 'new', 'forecast', '--visibility', 'private')
-session(alice, 'alice', 'forecast', 'Team plan')
-course(bob, 'bob', 'clone', 'alice/forecast', '--as', 'forecast-prototype', '--own')
-session(bob, 'bob', 'forecast-prototype', 'Private prototype')
-course(bob, 'bob', 'clone', 'bob/forecast-prototype', '--as', 'forecast', '--own')
-session(bob, 'bob', 'forecast', 'Selected team prototype')
-course(alice, 'alice', 'clone', 'bob/forecast')
-session(alice, 'alice', 'forecast', 'Team submission')
-assert head(github / 'bob/forecast.git') == head(alice / 'forecast')
-course(alice, 'alice', 'review', 'forecast', '-m', 'Final', '--mine', stops='one final team repository')
-course(alice, 'alice', 'clone', 'alice/rp', '--as', 'forecast', stops='visibility differ')
-print('ok private setup, audience changes, résumé screenshots, inherited prototypes and shared team delivery')
+planning, alice = alice_root / 'planning', alice_root / 'team'
+course(planning, 'alice', 'new', 'forecast', '--visibility', 'private')
+source = planning / 'forecast'
+(source / 'process/plan.md').write_text(signed)
+(source / 'app/site.json').write_text(json.dumps({'name': 'Stock Check', 'tagline': 'Spot a shortage before the next delivery.'}))
+stage(source, 'process/plan.md', 'app/site.json')
+course(planning, 'alice', 'plan-check', 'forecast')
+session(planning, 'alice', 'forecast', 'Signed team plan', 'plan')
+revision = head(source, 'HEAD')
+# Exercise the first technical milestone with two implementations. The live pilot assesses the full translation.
+for folder, user, formula in [(alice, 'alice', 'Math.max(0, needed - stock)'), (bob, 'bob', 'stock < needed ? needed - stock : 0')]:
+    course(folder, user, 'clone', 'alice/forecast', '--as', 'forecast-prototype', '--own')
+    prototype = folder / 'forecast-prototype'
+    assert head(prototype, 'HEAD') == revision
+    course(folder, user, 'plan-check', 'forecast-prototype')
+    (prototype / 'process/execplan.md').write_text(f'''# Check shortages for {user}
+
+Source alice/forecast at {revision}.
+
+## First milestone
+
+In app/model.ts implement shortage(stock, sales, days) in units. For valid whole numbers
+set needed to sales times days and return {formula}. With 10 daily sales over
+six days, tests/model.test.ts must show shortages of 20, 0 and 1 for stocks of 40, 60 and 59.
+Run bash course.sh check forecast-prototype in bwai/team. Expect the model test to pass.
+''')
+    course(folder, user, 'plan-check', 'forecast-prototype', stops='process/execplan.md')
+    (prototype / 'app/model.ts').write_text(f'''export function shortage(stock: number, sales: number, days: number) {{
+  const needed = sales * days;
+  return {formula};
+}}
+''')
+    (prototype / 'tests/model.test.ts').write_text('''import test from 'node:test';
+import assert from 'node:assert/strict';
+import { shortage } from '../app/model.ts';
+
+test('Count sales through closing time without rounding days of stock', () => {
+  assert.equal(shortage(40, 10, 6), 20);
+  assert.equal(shortage(60, 10, 6), 0);
+  assert.equal(shortage(59, 10, 6), 1);
+  assert.equal(shortage(59, 0, 6), 0);
+  assert.equal(shortage(31, 8, 4), 1);
+});
+''')
+    stage(prototype, 'process/execplan.md', 'app/model.ts', 'tests/model.test.ts')
+    session(folder, user, 'forecast-prototype', 'Private prototype milestone', 'build')
+    subprocess.run(['git', '-C', prototype, 'diff', '--exit-code', revision, 'HEAD', '--', 'process/plan.md'], check=True)
+assert not (source / 'process/execplan.md').exists()
+assert head(github / 'alice/forecast.git') == revision
+print('ok two model implementations check the same cases and preserve the signed source')
+course(bob, 'bob', 'clone', 'bob/forecast-prototype', '--as', 'forecast-team', '--own')
+session(bob, 'bob', 'forecast-team', 'Selected team prototype')
+course(alice, 'alice', 'clone', 'bob/forecast-team')
+session(alice, 'alice', 'forecast-team', 'Team submission')
+assert head(github / 'bob/forecast-team.git') == head(alice / 'forecast-team')
+course(alice, 'alice', 'review', 'forecast-team', '-m', 'Final', '--mine', stops='one final team repository')
+course(alice, 'alice', 'clone', 'alice/rp', '--as', 'forecast-team', stops='visibility differ')
+print('ok private setup, audience changes, resume screenshots, inherited prototypes and shared team delivery')
 
 shutil.rmtree(tmp)
 print('rehearsal passed')

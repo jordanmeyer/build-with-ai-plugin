@@ -21,7 +21,7 @@
           "$resume Turn my attached resume into a webpage.",
           "$ideate Help me find two project ideas from my own experience.",
           "$plan Turn my chosen idea into a plan.",
-          "$build Build the prototype from our team's plan at <owner>/<name>.",
+          "$build Build my prototype from our team’s approved plan at <GitHub commit link>.",
           "$iterate Improve our app from the latest feedback.",
           "$ship Finish our app and prepare the pitch."
         ],

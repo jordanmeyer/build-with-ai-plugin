@@ -35,6 +35,7 @@ commands = {key.split(':')[0].strip(" '") for key in re.search(r'const commands 
 spans = [span for doc in docs for span in re.findall(r'`([^`\n]+)`', doc.read_text(encoding='utf-8'))]
 named = {command for span in spans for command in re.findall(r'\bcourse(?:\.sh|\.ps1)? ([a-z][a-z-]*)', span)}
 assert named <= commands, f'commands named in the guidance but missing from the tool: {sorted(named - commands)}'
-questions = re.findall(r"^  '(.+)',$", re.search(r'const questions = \[\n(.+?)\n\];', cli, re.S)[1], re.M)
-assert len(questions) == 8 and questions == re.findall(r'^\d\. (.+)$', skills['plan'].split('## Ask')[1].split('##')[0], re.M), 'the plan skill and plan-check must use the same eight questions'
+guide = (PLUGIN / 'skills/plan/references/functional-specification.md').read_text(encoding='utf-8')
+sample = (ROOT / 'scripts/fixtures/plan.md').read_text(encoding='utf-8')
+assert re.findall(r'^## (.+)$', guide, re.M) == re.findall(r'^## (.+)$', sample, re.M), 'the sample plan must follow the functional plan guide'
 print(f'{len(skills)} skills, {len(guidance) - len(skills)} references, all links and commands resolve')

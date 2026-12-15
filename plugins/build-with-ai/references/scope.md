@@ -1,6 +1,6 @@
 # What fits
 
-A project runs entirely in the visitor's browser, on data that is bundled with it, invented, public, or in a file the visitor chooses. Calculators, simulations, dashboards, data explorers and planners fit well.
+Every project extends the web app in the plug-in’s `assets/starter/`. It runs entirely in the visitor’s browser using bundled public or invented data or a file the visitor chooses. Keep the supplied React, TypeScript and Vite stack. The app must work as a static site without a backend, credentials or external services. Calculators, simulations, dashboards, data explorers and planners fit well.
 
 Reshape what does not fit:
 

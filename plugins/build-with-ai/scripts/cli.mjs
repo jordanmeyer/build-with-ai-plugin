@@ -304,25 +304,23 @@ async function undo() {
   ok('restored the saved app; notes and backlog are kept');
 }
 
-const questions = [
-  'Who exactly uses this, and at what moment in their work?',
-  'What do they do today instead, and what does that cost them?',
-  'What will they do differently after using it?',
-  'What goes in and what comes out, and where does the data come from?',
-  'Give one realistic input and the answer you would expect, worked by hand.',
-  'What would a plausible but wrong result look like, and how would the user notice?',
-  'What is deliberately left out of the first version?',
-  'How will you know it worked, in terms someone could observe?',
-];
 async function planCheck() {
-  const file = join(existing(), 'process/plan.md');
+  const processDir = join(existing(), 'process');
+  const file = join(processDir, 'plan.md');
+  if (existsSync(join(processDir, 'execplan.md'))) stop('start from the signed plan before a builder adds process/execplan.md');
   if (!existsSync(file)) stop('there is no plan yet');
   const lines = readFileSync(file, 'utf8').trim().split('\n'), approval = lines.pop().trim();
-  const sections = Object.fromEntries(lines.join('\n').split(/^## /m).slice(1).map(part => [part.split('\n')[0].trim(), part.split('\n').slice(1).join('\n').trim()]));
-  const missing = [...questions, 'Technical notes'].filter(heading => !sections[heading]);
-  if (missing.length) stop(`the plan has no answer under: ${missing.join(' | ')}`);
   if (!/^Approved by \S.* on \d{4}-\d{2}-\d{2}$/.test(approval)) stop('the plan does not end with "Approved by <name> on <YYYY-MM-DD>"');
-  ok('the plan answers all eight questions and is approved');
+  const [intro, ...sections] = lines.join('\n').split(/^## /m);
+  if (!/^# \S.*\n\s*\S/.test(intro)) stop('start the plan with an action title and a class summary');
+  const headings = ['Purpose and scope', 'Starting information', 'What happens', 'How to tell it works', 'Decisions and approval'];
+  for (const [i, heading] of headings.entries()) {
+    const [title, ...body] = (sections[i] ?? '').split('\n');
+    if (title.trim() !== heading) stop(`expected the next plan section to be: ${heading}`);
+    if (!body.join('\n').trim()) stop(`the plan has an empty section: ${heading}`);
+  }
+  if (sections.length > headings.length) stop('end with Decisions and approval and the approval line');
+  ok('plan structure and approval line present. Verify the rules and examples independently.');
 }
 
 async function check() {

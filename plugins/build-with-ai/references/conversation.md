@@ -1,5 +1,9 @@
 # Course sessions
 
+The student decides what the product does. Handle technical choices and commands yourself.
+
+Discuss the product and its users. Keep ports, paths, files and commands out of the interview.
+
 Ask one question at a time and wait for the student's answer. Students handle passwords, device codes and authorization. Start in a fresh Work Local chat in the prepared workspace for the skill: `setup` for Setup, `resume` for Resume, `planning` for Ideate and Plan, and `team` for Build, Iterate and Ship. Check the primary folder and the matching `duke_bwai_<folder>` selection before handling attachments or running tools. If they differ, ask the student to reopen the right folder. Keep course permissions in place. A blocked action goes to the instructor. The student opens external links, authorizes GitHub and uploads to Canvas in their own browser.
 
 Run the launcher in that workspace: `bash course.sh` on macOS or `powershell -NoProfile -File .\course.ps1` on Windows. Below, `course` means that launcher. Reuse the student's Assignment 0 sign-in. Keep private inputs and records inside the assignment workspace, outside its Git checkout.
@@ -8,7 +12,7 @@ On macOS use the [in-app preview and capture steps](mac-preview.md) for setup an
 
 ## Audience and access
 
-Setup, the individual résumé and the team project each have their own visibility choice. Ask before creating a project. Explain that a public repository exposes code, commits, author names and shared journals. A private project is accessible to the owner and invited collaborators. Keep private work private through planning, prototype copies, iteration and delivery. For teams use the instructor's assigned visibility; public teams require everyone's agreement. Both paths have the same deadlines and grading criteria. Gallery inclusion, credits and a byline need separate approval from all contributors.
+Setup, the individual résumé, the individual plan and the team project each have their own visibility choice. Ask before creating a project. Explain that a public repository exposes code, commits, author names and shared journals. A private project is accessible to the owner and invited collaborators. Keep private work private through planning, prototype copies, iteration and delivery. For teams use the instructor's assigned visibility; public teams require everyone's agreement. Both paths have the same deadlines and grading criteria. Gallery inclusion, credits and a byline need separate approval from all contributors.
 
 Use `course new <project> --visibility private` or `--visibility public`. A clone inherits the source visibility. Keep originals and private grading records outside the project. If the launcher is missing, return to Assignment 0 and open the workspace prepared by Setup. For an older existing project without a recorded mode, confirm its intended audience and run `course start <project> --visibility <choice>`. If a destination conflicts with that choice, stop and use a separate fresh project. Never make an existing repo public to complete an assignment.
 
