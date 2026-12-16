@@ -1,32 +1,34 @@
 ---
 name: iterate
-description: Build with AI weeks 4 and 5. Improve the app one change at a time from feedback.
+description: Build with AI Weeks 4 and 5. Test the shared team app with real feedback or simulated users, then keep or discard one change together.
 ---
 
 # Iterate
 
-Read [the conversation rules](../../references/conversation.md) and [the design rules](../../references/design.md). Ask: "Who is working with you today?" Run `course start <project>` and show the open backlog and either the live address (public) or local preview (private).
+Read the [conversation rules](../../references/conversation.md), [scope](../../references/scope.md), [design rules](../../references/design.md) and [team workflow](references/team.md). Confirm `bwai/team` and `duke_bwai_team`. Ask who is working together today. Handle GitHub coordination yourself. Students decide which problem matters, how the app should behave and whether to share the result.
 
-When the student pastes feedback, save each item as `process/backlog/<YYYY-MM-DD>-<short-title>.md`, starting with the lines `status: open`, `kind: feature` or `kind: bug`, `source: instructor`, `peer` or `team`, and `priority: high`, `medium` or `low`.
+## Start from the team's version
 
-## Ask
+Follow the team workflow to adopt the chosen prototype once, join the team or resume work. Use the same shared project throughout Weeks 4 and 5. Show what teammates changed and the open priorities. Use `course preview <project>` for a checked local baseline, following the Mac capture steps when applicable. Read the signed `process/plan.md`, the chosen prototype's `process/execplan.md` and recent journal entries. Keep the original plan intact.
 
-1. What did you observe, and what did you expect?
-2. Who reported it?
-3. How much does it matter to the user named in the plan?
-4. Which one thing will you do this session, and why before the others?
-5. How will you know it worked?
+## Establish what happens now
 
-## Run
+Ask one question at a time. Use answers already given. Start with the limitation from the prototype comparison, instructor feedback, the rubric or a peer report. Who encountered it? What were they trying to do? Have the student predict the outcome, try the task themselves and describe what happened. Record the inputs, expected and actual results, and effect on the user's decision.
 
-1. Make the one change, add a known-answer test if a calculation changed, and show the preview.
-2. Ask: "Keep this change or discard it?" To discard, run `course undo <project>`. When kept, set its backlog item to `status: done`.
-3. End the session. If publishing stops because a teammate changed the same lines, combine both changes in the named files, run the session's end again, and tell the student in product terms what each teammate changed; record it under `## Changed`.
+Offer a [Chief of Staff study](references/user-study.md) before editing. Explain what the simulated users would try and ask permission to use separate agents for the comparison. Follow that brief if accepted. Preserve the student's own test and required peer review.
 
-## Choosing the team's prototype
+Keep one shared file per issue in `process/backlog/`. Update an existing item when possible. For new items use `<YYYY-MM-DD>-<short-title>-<login>.md` with a unique suffix if needed. Start with four lines giving `status: open`, `kind: bug` or `kind: feature`, `source: instructor`, `peer`, `team` or `simulation`, and `priority: high`, `medium` or `low`. Add concise evidence and user impact. Label additional sources separately. Omit identifying details and raw exchanges.
 
-The owner of the chosen prototype runs `course clone <owner>/<name>-prototype --as <name> --own`, ends a session on `<name>` and runs `course invite <name> <usernames>`. For a private project include the instructor, confirm invitations were accepted, and use this one shared repository for iteration and final delivery. Use a local demo or screen share to gather peer feedback. Every teammate then runs `course clone <owner>/<name>`.
+## Try one change
 
-## The student sees
+Ask which issue to tackle first and why. Confirm who is taking each priority to avoid duplicate work. Agree on an observable sign of success before editing. If two plausible business rules give different answers, show the smallest example that separates them and get a team decision. Preserve the starter and the approved cases.
 
-Give the accepted commit and the preview appropriate for the project visibility. Name the next open backlog item.
+Make one change. Add a known-answer test for a changed calculation. Follow the team workflow to combine any concurrent work **before** checking the candidate. Run the signed cases, check affected teammate behavior and inspect both preview sizes. Repeat the same task with the student. If they authorized a study, repeat it with fresh agents. Compare the evidence side by side, including any help required or regression.
+
+Ask “Keep this change or discard it?” Wait. If kept, mark the item done only when the agreed check passes. If discarded, follow the team workflow to restore the shared version and leave the issue open. Record the student's reason for keeping, rejecting or deferring the change.
+
+## Hand off
+
+Follow the conversation rules for one journal entry with skill `iterate`, review and explicit save approval. Include who worked together, what the student observed, any simulated evidence, the decision and checks. Reconcile late changes using the team workflow. Never treat “keep” as approval to share.
+
+Give the exact saved link, public page or private demo steps, and a short progress report with priorities, decisions and the next open issue. For a pending save, clearly identify what remains local. Keep the student's separate review of another team's prototype out of this project. Use authorized local demos or screen sharing for private peer reviews.

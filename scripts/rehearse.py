@@ -248,7 +248,36 @@ with resume_preview() as first:
 print('ok both review links retain their checked build and assets after revision')
 
 course(alice, 'alice', 'journal', 'resume-private', '--skill', 'resume', stdin=JOURNAL)
-approval, report = review(alice, 'alice', 'resume-private', 'Save private résumé')
+private_records = alice / 'private/resume-private'
+checklist = private_records / 'checklist.json'
+transcript = private_records / 'transcript.md'
+
+def record_choices(**choices):
+    checklist.write_text(json.dumps(json.loads(checklist.read_text()) | choices))
+
+transcript.write_text('''Partial: student turns only.
+S1: Private.
+S2: A brand director hiring an associate brand manager.
+S3: The packaging study.
+S4: Keep the headline.
+S5: Email only.
+S6: No profiles.
+S7: Use the internal link to my study.
+S8: Omit the location.
+S9: No photo.
+S10: No further edits.
+S11: The sections match.
+S12: The link opens my study.
+''')
+record_choices(visibility='answered S1', reader='answered S2', role='supplied S2',
+               featuredWork='answered S3', headline='answered S4', contact='answered S5',
+               workLinks='answered S7', location='answered S8', headshot='answered S9',
+               edits='answered S10', pageReview='answered S11', previewLink='answered S12')
+for profiles in ('pending', 'n/a no profiles', 'answered S99'):
+    record_choices(profiles=profiles)
+    course(alice, 'alice', 'review', 'resume-private', '-m', 'Save private resume', stops='profiles')
+record_choices(profiles='answered S6')
+approval, report = review(alice, 'alice', 'resume-private', 'Save private resume')
 assert 'GitHub account: alice' in report
 publish(alice, 'bob', 'resume-private', approval, stops='account changed')
 assert 'main, private' in report and 'access: alice' in report
@@ -262,25 +291,42 @@ access_file.write_text(json.dumps(access | {'audience': 'alice, stranger'}))
 publish(alice, 'alice', 'resume-private', approval, stops='destination changed')
 assert not head(destination)
 access_file.write_text(json.dumps(access))
+publish(alice, 'alice', 'resume-private', approval, stops='privacy, approval')
+record_choices(privacy='answered S11', approval='answered S12')
+publish(alice, 'alice', 'resume-private', approval, stops='fresh student turns')
+assert not head(destination)
+with transcript.open('a') as log:
+    log.write('S13: Nothing else to remove.\nS14: Save privately.\n')
+record_choices(privacy='answered S13', approval='answered S14')
 saved = publish(alice, 'alice', 'resume-private', approval)
 assert 'live at' not in saved and head(destination) == head(private_resume)
 course(alice, 'alice', 'review', 'resume-private', '-m', 'Personal copy', '--mine', stops='one final team repository')
-# Rejecting a checked résumé redesign must also restore its staged screenshots.
+# Rejecting a checked resume redesign must also restore its staged screenshots.
 for view in ('desktop', 'mobile'):
     (private_resume / f'process/screenshots/{view}.png').write_bytes(b'rejected redesign')
     stage(private_resume, f'process/screenshots/{view}.png')
 course(alice, 'alice', 'undo', 'resume-private')
 assert not subprocess.check_output(['git', '-C', str(private_resume), 'status', '--porcelain'])
-private_records = alice / 'private/resume-private'
 answers = ['  exact spelling  ', 'line one\nline two', 'I scrolled to the link.']
 (private_records / 'answers.json').write_text(json.dumps(answers))
 (private_records / 'submission.md').write_text(re.search(r'https://github.com/\S+/commit/[0-9a-f]+', saved)[0])
-(private_records / 'transcript.md').write_text('Partial: this exercise only.')
+course(alice, 'alice', 'packet', 'resume-private', stops='phoneReview')
+with transcript.open('a') as log:
+    log.write('S15: I found the study on my phone.\n')
+    for number, answer in enumerate(answers, 16):
+        log.write(f'S{number}: {answer}\n')
+record_choices(phoneReview='answered S15', reflection1='answered S16', reflection2='answered S17')
+course(alice, 'alice', 'packet', 'resume-private', stops='reflection3')
+record_choices(reflection3='answered S18')
+print('ok skipped questions, invented turns, stale approval and premature submission stop')
 course(alice, 'alice', 'packet', 'resume-private')
 with zipfile.ZipFile(private_records / 'resume-submission.zip') as packet:
     assert set(packet.namelist()) == {'submission.md', 'questionnaire.md', 'decision-log.md', 'transcript.md', 'desktop.png', 'mobile.png'}
     for record in ('submission.md', 'transcript.md'):
         assert packet.read(record) == (private_records / record).read_bytes()
+    decisions = packet.read('decision-log.md').decode()
+    assert 'role: supplied S2' in decisions and 'reflection3: answered S18' in decisions
+    assert b'checklist.json' not in subprocess.check_output(['git', '-C', str(destination), 'ls-tree', '-r', '--name-only', 'main'])
     for answer in answers:
         assert answer in packet.read('questionnaire.md').decode()
     for view in ['desktop', 'mobile']:
@@ -344,6 +390,78 @@ assert head(github / 'bob/forecast-team.git') == head(alice / 'forecast-team')
 course(alice, 'alice', 'review', 'forecast-team', '-m', 'Final', '--mine', stops='one final team repository')
 course(alice, 'alice', 'clone', 'alice/rp', '--as', 'forecast-team', stops='visibility differ')
 print('ok private setup, audience changes, resume screenshots, inherited prototypes and shared team delivery')
+
+# Each student works from the same shared version. Bob saves while Alice reviews.
+team = github / 'bob/forecast-team.git'
+draft = alice / 'forecast-team'
+other = bob / 'forecast-team'
+course(bob, 'bob', 'start', 'forecast-team')
+assert head(other) == head(team) == head(draft)
+tagline = 'See the shortage in units.'
+(draft / 'app/site.json').write_text(json.dumps({'name': 'Stock Check', 'tagline': tagline}))
+stage(draft, 'app/site.json')
+course(alice, 'alice', 'check', 'forecast-team')
+course(alice, 'alice', 'journal', 'forecast-team', '--skill', 'iterate', stdin=JOURNAL)
+stale, _ = review(alice, 'alice', 'forecast-team', 'Clarify units')
+(other / 'app/index.html').write_text((other / 'app/index.html').read_text().replace('<body>', '<body><p>Inventory</p>'))
+stage(other, 'app/index.html')
+session(bob, 'bob', 'forecast-team', 'Add inventory label')
+latest = head(team)
+publish(alice, 'alice', 'forecast-team', stale, stops='destination changed')
+assert head(team) == latest != head(draft)
+assert 'unsaved changes kept' in course(alice, 'alice', 'start', 'forecast-team')
+private_note = draft / 'feedback.txt'
+private_note.write_text('Private feedback')
+course(alice, 'alice', 'sync', 'forecast-team', stops='private inputs')
+assert head(draft) != latest
+private_note.rename(alice / 'feedback.txt')
+course(alice, 'alice', 'sync', 'forecast-team')
+assert head(draft) == latest
+assert tagline in (draft / 'app/site.json').read_text() and 'Inventory' in (draft / 'app/index.html').read_text()
+stage(draft, 'app/site.json')
+course(alice, 'alice', 'review', 'forecast-team', '-m', 'Combined', stops='run check')
+course(alice, 'alice', 'check', 'forecast-team')
+fresh, report = review(alice, 'alice', 'forecast-team', 'Clarify units')
+assert report.count('Shared journal ') == 1
+publish(alice, 'alice', 'forecast-team', stale, stops='review again')
+publish(alice, 'alice', 'forecast-team', fresh)
+course(bob, 'bob', 'start', 'forecast-team')
+assert head(other) == head(team) == head(draft)
+assert tagline in (other / 'app/site.json').read_text() and 'Inventory' in (other / 'app/index.html').read_text()
+print('ok concurrent changes survive, a stale review cannot publish, and the combined app must be checked again')
+
+# Two students edit the same line. The agent can inspect both, resolve, then reject its own change.
+for folder, text in [(draft, 'Stock on hand'), (other, 'Units to order')]:
+    (folder / 'app/site.json').write_text(json.dumps({'name': 'Stock Check', 'tagline': text}))
+    stage(folder, 'app/site.json')
+session(bob, 'bob', 'forecast-team', 'Explain the order amount')
+course(alice, 'alice', 'sync', 'forecast-team', stops='combine the team version')
+assert head(team) == head(other) == head(draft)
+overlap = (draft / 'app/site.json').read_text()
+assert 'Stock on hand' in overlap and 'Units to order' in overlap
+course(alice, 'alice', 'undo', 'forecast-team', stops='combine the team version')
+course(alice, 'alice', 'review', 'forecast-team', '-m', 'Conflict', stops='combine the team version')
+(draft / 'app/site.json').write_text(json.dumps({'name': 'Stock Check', 'tagline': 'Stock on hand and units to order'}))
+item = draft / 'process/backlog/units.md'
+item.parent.mkdir(exist_ok=True)
+item.write_text('status: open\nkind: feature\nsource: team\npriority: low\n')
+stage(draft, 'app/site.json', 'process/backlog/units.md')
+course(alice, 'alice', 'check', 'forecast-team')
+private_note.write_text('Keep outside the shared project')
+index = draft / 'app/index.html'
+saved_index = index.read_text()
+index.write_text(saved_index + '<!-- another draft -->')
+course(alice, 'alice', 'undo', 'forecast-team', stops='inspect unstaged edits')
+assert 'another draft' in index.read_text()
+index.write_text(saved_index)
+course(alice, 'alice', 'undo', 'forecast-team')
+assert private_note.exists() and item.exists()
+private_note.rename(alice / 'other-feedback.txt')
+subprocess.run(['git', '-C', draft, 'diff', '--exit-code', 'HEAD', '--', 'app', 'process/screenshots'], check=True)
+session(alice, 'alice', 'forecast-team', 'Defer the proposed label')
+course(bob, 'bob', 'start', 'forecast-team')
+assert 'Units to order' in (other / 'app/site.json').read_text() and (other / 'process/backlog/units.md').exists()
+print('ok overlapping edits are visible, and discarding a draft retains teammate work, feedback and private files')
 
 shutil.rmtree(tmp)
 print('rehearsal passed')

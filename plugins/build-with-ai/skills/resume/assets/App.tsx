@@ -18,6 +18,9 @@ export function App() {
           {resume.location && <span>{resume.location}</span>}
           {resume.contacts?.map(link => <Link key={link.href} link={link} />)}
         </address> : null}
+        {resume.profiles?.length ? <nav aria-label="Profiles and portfolio" className="resume-profiles">
+          {resume.profiles.map(link => <Link key={link.href} link={link} />)}
+        </nav> : null}
       </div>
       {resume.portrait && <img className="resume-portrait" src={resume.portrait} alt="" width="112" height="112" />}
     </header>

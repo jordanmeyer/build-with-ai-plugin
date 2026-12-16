@@ -38,6 +38,8 @@ Describe the prepared team workspace, permission profile, project location, star
 
 ## Plan of Work
 
+Include the instructions from “Execute the plan in a goal loop” in `$build` directly in this ExecPlan. A fresh agent must know how to resume, fix failures, continue after passing checks, and verify completion before student review.
+
 Write independently verifiable milestones. For each, explain the goal, exact edits by file and function, how to exercise it, and what proves it works. Start the model tests with the hand-worked case and distinguishing cases in `tests/model.test.ts` using Node's test runner and strict assertions. Replace the starter example. Implement the actual decision rules separately in `app/model.ts`, then connect them to `app/App.tsx`. Specify the controls, labels, order, feedback and results at both widths. Keep the starter theme and approved `app/site.json`. Include the concrete README content and demo.
 
 If an uncertain import, calculation or display could make the proposed approach fail, plan a small feasibility milestone first. Specify an isolated trial with invented data using course tools, what to observe and when to keep or discard the approach. Run it only after translation. Record the result and revise the plan before depending on it.

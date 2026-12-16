@@ -28,9 +28,17 @@ Follow the [execution plan guide](../plan/references/execplan.md) to write and r
 
 Choose the implementation within the starter and course tools. If a gap or contradiction could change what users can enter, see or decide, give the student the smallest case where the answers diverge to discuss with the team. Pause for a common resolution. Have the plan owner revise and reapprove the functional plan through `$plan` and share the new commit with every builder. Restart from that verified version. If necessary, keep earlier work intact by using a fresh name such as `<name>-<short-id>-prototype` throughout. Keep personal feature requests for the comparison.
 
-## Build and demonstrate
+## Execute the plan in a goal loop
 
-Carry out the execution plan one milestone at a time and keep it current. Use the signed example and distinguishing cases as known-answer tests. Finish the app and README. Follow the shared staging, check and screenshot steps. Fix failures and repeat affected checks. Use the checked phone link on Mac or `course dev <name>-prototype --phone` on Windows.
+After writing or resuming the ExecPlan, start the first unfinished milestone. Implement it and run its checks. Fix failures and rerun the affected checks. When a milestone passes, record the evidence and continue to the next milestone without waiting for another prompt.
+
+Keep going until the app and README are complete, every implementation milestone is verified, and the final prototype passes the course checks and matches the signed cases. Use the signed example and distinguishing cases as known-answer tests. Follow the shared staging, check and screenshot steps. Recheck the final version after any fix.
+
+If progress requires a team decision, permission or help beyond the course tools, record the blocker and the first unfinished step in the ExecPlan. Ask for the specific help needed and resume there once resolved. Leave unverified work open.
+
+## Demonstrate the checked prototype
+
+Use the checked phone link on Mac or `course dev <name>-prototype --phone` on Windows.
 
 Ask the student to predict the worked example before revealing its result. Wait. Have them enter it in the preview and report what they saw. Ask what they would do next. Repeat for the distinguishing cases. If something differs, capture input, expected and observed results. Fix implementation errors and have them repeat the case on a fresh preview. Send business-rule conflicts back through the shared clarification above.
 

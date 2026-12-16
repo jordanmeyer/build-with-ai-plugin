@@ -3,7 +3,8 @@
 .resume-intro { min-width: 0; }
 .resume-header h1 { margin: 0; }
 .resume-header .lead { margin: .5rem 0; max-width: 50ch; color: var(--duke-cast-iron); }
-.resume address { display: flex; flex-wrap: wrap; gap: .25rem 1rem; font-size: .95rem; font-style: normal; }
+.resume-profiles { margin-top: .5rem; }
+.resume address, .resume-profiles { display: flex; flex-wrap: wrap; gap: .25rem 1rem; font-size: .95rem; font-style: normal; }
 .resume-portrait { width: clamp(4rem, 10vw, 7rem); height: auto; aspect-ratio: 1; object-fit: cover; flex: none; border-radius: .25rem; }
 .resume a { color: var(--duke-royal-blue); text-decoration: underline; text-underline-offset: .17em; }
 .resume-feature { margin: .75rem 0; font-weight: 600; }

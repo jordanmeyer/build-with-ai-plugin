@@ -11,7 +11,7 @@ Open the activity folder as the primary Work Local project. Check the permission
 | Folder | Activity | Effective permission name |
 | --- | --- | --- |
 | bwai/setup | Tool installation, GitHub sign-in and the setup page | duke_bwai_setup |
-| bwai/resume | Individual résumé, private records and Canvas ZIP | duke_bwai_resume |
+| bwai/resume | Individual resume, private records and Canvas ZIP | duke_bwai_resume |
 | bwai/planning | Individual ideas and plan | duke_bwai_planning |
 | bwai/team | Prototype, iteration and deployment of the team project | duke_bwai_team |
 

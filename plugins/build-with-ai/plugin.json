@@ -13,7 +13,7 @@
       "interface": {
         "displayName": "Build with AI",
         "shortDescription": "Turn a business problem into a working web app, one class session at a time.",
-        "longDescription": "Work through each course stage with a skill that asks about your product and handles the technical steps. Choose public Pages or private GitHub collaboration. Review each version and its audience before sharing. Submit your résumé packet in Canvas.",
+        "longDescription": "Work through each course stage with a skill that asks about your product and handles the technical steps. Choose public Pages or private GitHub collaboration. Review each version and its audience before sharing. Submit your resume packet in Canvas.",
         "developerName": "Jordan Meyer",
         "category": "Development",
         "defaultPrompt": [
